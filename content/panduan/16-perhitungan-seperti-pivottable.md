@@ -13,6 +13,7 @@ Widget **Pivot**, grafik, dan **Angka** (KPI) bisa menghitung lebih dari sekadar
 | -------------------------------------------------- | ------------------------------------------------------------------------------ |
 | _Show Values As_                                   | Pilihan **Tampilkan sebagai** di setiap nilai                                  |
 | _Calculated Field_                                 | **Field terhitung** (rumus dari ukuran: Total, Rata-rata, Jumlah unik …)       |
+| _COUNTIF_, _SUMIF_, _COUNTIFS_, _SUMIFS_           | **Syarat** pada ukuran di field terhitung (maks. 3 syarat sekaligus)           |
 | _Top 10_ pada _Row Labels_                         | **Tampilkan** _N teratas_ pada field baris, sisanya **(Lainnya)**              |
 | Beberapa _Rows_ bertingkat + _Subtotals_ per field | Sampai **4 tingkat baris** dengan sakelar **Subtotal per …** di setiap tingkat |
 | Banyak _Values_                                    | Sampai **8 nilai** berdampingan                                                |
@@ -77,6 +78,23 @@ Tekan **Tambah angka** (atau Enter) untuk memasukkannya ke rumus. Contoh: _Targe
 | Rata-rata per kiriman | Total Pendapatan ÷ Jumlah unik No Kiriman           | Rupiah |
 | Target 10%            | Total Pendapatan × 0,1                              | Rupiah |
 
+### Ukuran bersyarat (seperti COUNTIF dan SUMIF)
+
+Ukuran di rumus bisa dibatasi hanya untuk baris yang memenuhi syarat, mis. hanya paket berstatus _Delivered_:
+
+1. Di penyusun rumus, pilih **Ukuran** dan **dari kolom** seperti biasa.
+2. Tekan **Tambah syarat (seperti COUNTIF)**, lalu pilih **Kolom syarat**, **Operator** (sama dengan, bukan, lebih dari, minimal, kurang dari, maksimal, mengandung, kosong, terisi), dan isi **Nilai syarat**.
+3. Perlu dua syarat sekaligus (seperti _COUNTIFS_)? Tekan **Tambah syarat (dan)** — semua syarat harus terpenuhi. Maksimal 3 syarat per ukuran.
+4. Tekan **Tambah …**: bagian rumus menampilkan syaratnya, mis. **Jumlah baris [Status = “Delivered”]**.
+
+| Nama field           | Rumus                                              | Seperti di Excel                         |
+| -------------------- | -------------------------------------------------- | ---------------------------------------- |
+| % terkirim           | Jumlah baris [Status = “Delivered”] ÷ Jumlah baris | COUNTIF(Status;"Delivered") / COUNTA     |
+| Omzet COD            | Total Omzet [COD = Ya]                             | SUMIF(COD;TRUE;Omzet)                    |
+| Paket besar terkirim | Jumlah baris [Status = “Delivered” dan Berat > 10] | COUNTIFS(Status;"Delivered";Berat;">10") |
+
+Teks dibandingkan tanpa membedakan huruf besar/kecil (_delivered_ = _Delivered_), dan **bukan** ikut menghitung sel kosong. Syarat tanggal-waktu dibandingkan per menit.
+
 _Rata-rata per kiriman_ memakai **Jumlah unik** agar satu kiriman yang tercatat di dua baris tetap dihitung sekali.
 
 ### Cara angkanya dihitung
@@ -111,6 +129,7 @@ Batasan:
 ## Yang belum bisa
 
 - Rumus per baris sebelum dijumlah, mis. Σ(qty × harga) — kolom itu perlu dibuat di file Excel sebelum diunggah.
-- Fungsi seperti IF, ROUND, atau ABS, dan rumus yang diketik sebagai teks.
+- Fungsi seperti IF (selain syarat pada ukuran di atas), ROUND, atau ABS, dan rumus yang diketik sebagai teks.
+- Syarat "salah satu dari beberapa nilai" (pakai beberapa ukuran bersyarat yang dijumlah) dan syarat **ATAU**.
 - **% dari induk**, peringkat (_rank_), dan indeks.
 - N teratas pada kolom **Pisahkan per** (kolom tetap urut naik, maks. 40).
