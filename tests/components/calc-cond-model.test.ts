@@ -112,6 +112,16 @@ describe("teks dan token", () => {
     expect(
       calcLeafProblem({ agg: "count", where: [{ column: 3, op: "eq", value: 2.5 }] }, COLS),
     ).toBeUndefined();
+    // Angka sangat kecil tetap sah; teks "5" di kolom angka tidak (typeof, review R2).
+    expect(
+      calcLeafProblem({ agg: "count", where: [{ column: 3, op: "eq", value: 1e-7 }] }, COLS),
+    ).toBeUndefined();
+    expect(
+      calcLeafProblem({ agg: "count", where: [{ column: 3, op: "eq", value: "5" }] }, COLS),
+    ).toMatch(/tidak cocok/);
+    expect(
+      calcLeafProblem({ agg: "count", where: [{ column: 2, op: "eq", value: 5 }] }, COLS),
+    ).toMatch(/tidak cocok/);
   });
 
   it("teks syarat tanggal-waktu diformat, bukan teks mentah", () => {
@@ -119,5 +129,6 @@ describe("teks dan token", () => {
     expect(condText({ column: 6, op: "gte", value: "2026-01-05T10:30" }, cols)).not.toContain(
       "T10",
     );
+    expect(condText({ column: 6, op: "gte", value: "2026-01-05" }, cols)).not.toContain("Invalid");
   });
 });

@@ -79,7 +79,7 @@ export function calcLeafProblem(leaf: CalcLeaf, columns: SourceColumn[]): string
     if (!c)
       return "Kolom syarat ukuran ini tidak tersedia lagi — hapus bagian ini lalu buat ulang.";
     // Operator dan nilai harus cocok dengan jenis kolom sekarang (kolom bisa berganti tipe di versi baru).
-    if (!condOpsFor(c.type).includes(w.op) || !condFromDraft(condDraftOf(w), columns).ok) {
+    if (!condOpsFor(c.type).includes(w.op) || !storedValueOk(w, c.type)) {
       return `Syarat “${condText(w, columns)}” tidak cocok dengan jenis kolom — hapus bagian ini lalu buat ulang.`;
     }
   }
@@ -217,6 +217,31 @@ export function condFromDraft(
   return { ok: true, cond: { column: d.column, op: d.op, value } };
 }
 
+/**
+ * Nilai syarat tersimpan cocok dengan tipe kolom sekarang (aturan checkValue server): dicek per typeof,
+ * bukan lewat teks isian — 1e-7 atau stempel waktu berdetik tetap sah (review T-ddvg R2).
+ */
+function storedValueOk(w: CalcCond, type: SourceColumn["type"]): boolean {
+  if (condNoValue(w.op)) return true;
+  const v = w.value;
+  switch (type) {
+    case "text":
+      return typeof v === "string";
+    case "boolean":
+      return typeof v === "boolean";
+    case "date":
+      return typeof v === "string" && isCalendarDay(v);
+    case "timestamp":
+      return (
+        typeof v === "string" &&
+        isCalendarDay(v.slice(0, 10)) &&
+        /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?$/.test(v)
+      );
+    default:
+      return typeof v === "number" && Number.isFinite(v);
+  }
+}
+
 /** Syarat tersimpan → draf (untuk diubah). */
 export function condDraftOf(w: CalcCond): CondDraft {
   return { column: w.column, op: w.op, text: w.value === undefined ? "" : String(w.value) };
@@ -235,14 +260,17 @@ export function condText(w: CalcCond, columns: SourceColumn[]): string {
       : typeof w.value === "number"
         ? w.value.toLocaleString("id-ID", { maximumFractionDigits: 6 })
         : c?.type === "timestamp" && typeof w.value === "string"
-          ? new Date(`${w.value.slice(0, 16)}:00Z`).toLocaleString("id-ID", {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-              timeZone: "UTC",
-            })
+          ? new Date(`${`${w.value}T00:00`.slice(0, 16).replace(" ", "T")}:00Z`).toLocaleString(
+              "id-ID",
+              {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                timeZone: "UTC",
+              },
+            )
           : c?.type === "date" && typeof w.value === "string"
             ? new Date(`${w.value}T00:00:00Z`).toLocaleDateString("id-ID", {
                 day: "numeric",
