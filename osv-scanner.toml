@@ -1,0 +1,11 @@
+# Pengecualian osv-scanner (konvensi aitk: alasan + ignoreUntil; dicatat di task T-msdx).
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2027-03-31
+reason = "glob 7.2.3 hanya lewat exceljs (devDependency, dipakai e2e untuk menulis fixture xlsx). Celah: pola ignore absolut saat root/cwd berisi kurung kurawal — tidak dipakai. Perbaikan butuh glob 14 (mayor) yang memutus archiver/exceljs."
+
+[[IgnoredVulns]]
+id = "GHSA-2756-j7rr-9464"
+ignoreUntil = 2027-03-31
+reason = "unzipper 0.10.14 hanya lewat exceljs (devDependency, e2e). Zip Slip saat mengekstrak arsip tak tepercaya — e2e hanya membaca/menulis xlsx buatan sendiri, tidak pernah mengekstrak ke disk. Perbaikan butuh unzipper 0.12 (API berbeda dari yang dipakai exceljs 4.4)."
