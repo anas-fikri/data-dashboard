@@ -191,7 +191,13 @@ export const aggOf = (v: { agg?: Agg } | { kind: "calc" }): Agg | undefined =>
   "agg" in v ? v.agg : undefined;
 /** Posisi kolom yang dirujuk satu nilai (daun rumus untuk field terhitung). */
 export function valueColumns(v: { column?: number } | { kind: "calc"; expr: CalcExpr }): number[] {
-  if ("expr" in v) return calcLeaves(v.expr).flatMap((l) => (l.column ? [l.column] : []));
+  // Kolom syarat ukuran bersyarat (T-ddvg) ikut dihitung: kolom hilang/tersembunyi = widget perlu diperbaiki.
+  if ("expr" in v) {
+    return calcLeaves(v.expr).flatMap((l) => [
+      ...(l.column ? [l.column] : []),
+      ...(l.where ?? []).map((w) => w.column),
+    ]);
+  }
   return v.column ? [v.column] : [];
 }
 

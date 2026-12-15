@@ -55,6 +55,15 @@ Masalah dev yang pernah terjadi: setelah restart `next dev`, halaman bisa reload
 mismatch") → hentikan dev, `rm -rf .next/dev`, nyalakan lagi, panaskan halaman, baru e2e. e2e paralel
 dengan beban mesin tinggi bisa timeout transaksi (P2028) — jalankan per project.
 
+## Posisi terakhir (2026-12-15, sesi cloud)
+
+- Rilis **v1.25.0** (branch `claude/cool-babbage-t5yojt`): **T-ddvg** ukuran bersyarat (COUNTIF/SUMIF) di field terhitung,
+  masukan CCO. Tanpa migrasi → `bash deploy/server-release.sh 1.25.0` + seed panduan 16/18 (runbook §50).
+- **T-4wsj** (gulir baris dashboard) diblokir: tidak bisa direproduksi di Chromium (roda mouse lihat/ubah dan sentuh ponsel
+  jalan); menunggu widget/perangkat/rekaman dari pemilik. Dugaan: Tabel berhenti di 100 baris/halaman, Pivot di 200 baris.
+- Lanjutan: **T-9ahg** (drill "Lihat baris data" ikut syarat, sunting syarat chip). Masukan CCO #1 (template dashboard) dan #3
+  (folder dashboard) menunggu keputusan pemilik.
+
 ## Posisi terakhir (2026-11-12 siang, sesi cloud)
 
 - PR #26 berisi **v1.19.1** (T-1216, sheet lanjutan tanpa judul) **dan v1.20.0** (T-rbrb, Tambah / Perbarui berdasarkan

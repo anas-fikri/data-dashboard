@@ -306,6 +306,42 @@ test.describe("field terhitung (T-069)", () => {
     await expect(card(page, KPI).getByTestId("kpi-value")).toHaveText("37,1%");
   });
 
+  test("T-ddvg: ukuran bersyarat — Total Pendapatan [Wilayah = wilayah b] ÷ Total Pendapatan = 57,1%", async ({
+    page,
+  }) => {
+    await apiLogin(page, OWNER);
+    await page.goto(`/dashboards/${dashboardId}?mode=edit`);
+    const panel = await addWidget(page, "Porsi Wilayah B", "Angka");
+    await panel.getByRole("button", { name: "Pakai field terhitung" }).click();
+    const editor = panel.getByTestId("calc-editor");
+    await editor.getByTestId("calc-label").fill("Porsi B");
+    await choose(editor, "Ukuran", "Total");
+    await choose(editor, "dari kolom", /^Pendapatan ·/);
+    await editor.getByTestId("calc-add-cond").click();
+    await choose(editor, "Kolom syarat 1", /^Wilayah ·/);
+    // Nilai kosong ditolak sebelum masuk rumus.
+    await editor.getByTestId("calc-add-measure").click();
+    await expect(editor.getByTestId("calc-cond-error")).toContainText("Isi nilai syarat");
+    // Teks tidak peka huruf besar/kecil, seperti SUMIF Excel.
+    await editor.getByLabel("Nilai syarat 1", { exact: true }).fill("wilayah b");
+    await expect(editor.getByTestId("calc-add-measure")).toContainText(
+      "Total Pendapatan [Wilayah = “wilayah b”]",
+    );
+    await editor.getByTestId("calc-add-measure").click();
+    await expect(editor.getByTestId("calc-cond")).toHaveCount(0);
+    await opButton(editor, "÷").click();
+    await addMeasure(editor, "Pendapatan");
+    await expect(editor.getByTestId("calc-token").first()).toContainText("[Wilayah = “wilayah b”]");
+    await choose(editor, "Format nilai", "Persen (12%)");
+    await expect(editor.getByTestId("calc-sample-value")).toHaveText("57,1%");
+    await editor.getByTestId("calc-save").click();
+    await saved(panel);
+    await expect(card(page, "Porsi Wilayah B").getByTestId("kpi-value")).toHaveText("57,1%");
+    // Rumus tersimpan bisa dibuka lagi dengan syarat utuh.
+    await panel.getByRole("button", { name: /Ubah rumus/ }).click();
+    await expect(panel.getByTestId("calc-token").first()).toContainText("[Wilayah = “wilayah b”]");
+  });
+
   test("AC5: viewer melihat nilai yang sama dan tidak bisa membuka editor ekspresi", async ({
     page,
   }) => {

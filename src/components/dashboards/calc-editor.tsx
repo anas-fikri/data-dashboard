@@ -3,6 +3,8 @@
 import {
   IconBackspace,
   IconCheck,
+  IconFilter,
+  IconX,
   IconMathFunction,
   IconPencil,
   IconPlus,
@@ -26,8 +28,16 @@ import { formatNumber } from "@/features/widgets/format";
 import { SHOW_AS_LABEL, isAxisShowAs, showAsChoices } from "@/features/widgets/show-as";
 import type { CalcValue, NumberFormat, ShowAs } from "@/features/widgets/spec";
 import {
+  CALC_COND_MAX,
+  COND_OP_LABEL,
   calcAggOptions,
   calcColumnsForAgg,
+  condColumns,
+  condDraftForColumn,
+  condFromDraft,
+  condOpsFor,
+  newCondDraft,
+  type CondDraft,
   calcLeafForChoice,
   calcLeafText,
   calcPreviewSpec,
@@ -230,6 +240,10 @@ export function CalcEditor({
   const [tokens, setTokens] = useState<CalcToken[]>(() => (value ? calcTokens(value.expr) : []));
   const [format, setFormat] = useState<NumberFormat | undefined>(value?.format);
   const [leaf, setLeaf] = useState(() => defaultCalcLeaf(columns));
+  // Syarat ukuran berikutnya (T-ddvg, COUNTIFS/SUMIFS); dikosongkan setelah ukuran ditambahkan.
+  const [conds, setConds] = useState<CondDraft[]>([]);
+  const [condError, setCondError] = useState<string | null>(null);
+  const addCond = useRef<HTMLButtonElement>(null);
   const [constText, setConstText] = useState("");
   const [constError, setConstError] = useState<string | null>(null);
   // Token yang bisa difokus dengan Tab (roving tabindex); panah kiri/kanan memindahkannya.
@@ -281,6 +295,24 @@ export function CalcEditor({
     const target = next.length ? Math.min(forward ? i : Math.max(i - 1, 0), next.length - 1) : -1;
     setActive(target);
     focusAfter.current = target >= 0 ? target : "measure";
+  };
+  const condResults = conds.map((d) => condFromDraft(d, columns));
+  const condsReady = condResults.every((r) => r.ok);
+  const nextLeaf = {
+    ...leaf,
+    ...(condsReady && conds.length
+      ? { where: condResults.flatMap((r) => (r.ok ? [r.cond] : [])) }
+      : {}),
+  };
+  const addMeasure = () => {
+    const bad = condResults.find((r) => !r.ok);
+    if (bad && !bad.ok) {
+      setCondError(bad.message);
+      return;
+    }
+    setCondError(null);
+    insert({ t: "measure", ...nextLeaf });
+    setConds([]);
   };
   const addConst = () => {
     const n = parseConstText(constText);
@@ -471,16 +503,73 @@ export function CalcEditor({
               onChange={(column) => setLeaf({ agg: leaf.agg, column })}
             />
           ) : null}
+          <div
+            role="group"
+            aria-label="Syarat ukuran"
+            className="flex min-w-0 flex-col gap-2"
+            data-testid="calc-conds"
+          >
+            {conds.map((d, i) => (
+              <CondRow
+                key={i}
+                index={i}
+                errorId={
+                  condError && condResults.findIndex((r) => !r.ok) === i
+                    ? `${id}-cond-error`
+                    : undefined
+                }
+                draft={d}
+                columns={columns}
+                onChange={(next) => {
+                  setCondError(null);
+                  setConds((all) => all.map((x, j) => (j === i ? next : x)));
+                }}
+                onRemove={() => {
+                  setCondError(null);
+                  setConds((all) => all.filter((_, j) => j !== i));
+                  // Tombol tambah tidak ada saat syarat penuh (3): fokus ke tombol tambah ukuran.
+                  (addCond.current ?? measureButton.current)?.focus();
+                }}
+              />
+            ))}
+            {conds.length < CALC_COND_MAX && condColumns(columns).length ? (
+              <Button
+                ref={addCond}
+                type="button"
+                variant="ghost"
+                size="sm"
+                className={`${TOUCH} w-full min-w-0 justify-start`}
+                leadingIcon={<IconFilter aria-hidden />}
+                onClick={() => {
+                  const d = newCondDraft(columns);
+                  if (d) setConds((all) => [...all, d]);
+                }}
+                data-testid="calc-add-cond"
+              >
+                <span className="min-w-0 truncate">
+                  {conds.length ? "Tambah syarat (dan)" : "Tambah syarat (seperti COUNTIF)"}
+                </span>
+              </Button>
+            ) : null}
+            <p
+              id={`${id}-cond-error`}
+              aria-live="polite"
+              className={condError ? "text-xs text-destructive" : "sr-only"}
+              data-testid="calc-cond-error"
+            >
+              {condError ?? ""}
+            </p>
+          </div>
           <Button
             ref={measureButton}
             type="button"
             variant="secondary"
             className={`${TOUCH} w-full`}
             leadingIcon={<IconPlus aria-hidden />}
-            onClick={() => insert({ t: "measure", ...leaf })}
+            onClick={addMeasure}
             data-testid="calc-add-measure"
           >
-            <span className="min-w-0 truncate">Tambah {leafName(leaf)}</span>
+            <span className="min-w-0 truncate">Tambah {leafName(nextLeaf)}</span>
           </Button>
         </div>
 
@@ -695,4 +784,104 @@ function useCalcPreview(scope: QueryScope, spec: object | null): Preview {
   }, [where, key]);
   if (!key) return { status: "idle" };
   return res.key === key ? res.preview : { status: "loading" };
+}
+
+/** Satu syarat ukuran (T-ddvg): kolom, operator, nilai — di-AND dengan syarat lain. */
+function CondRow({
+  index,
+  errorId,
+  draft,
+  columns,
+  onChange,
+  onRemove,
+}: {
+  index: number;
+  /** Isian baris ini salah: id pesan galat (aria-describedby + aria-invalid). */
+  errorId?: string;
+  draft: CondDraft;
+  columns: SourceColumn[];
+  onChange: (d: CondDraft) => void;
+  onRemove: () => void;
+}) {
+  const id = useId();
+  const col = columns.find((c) => c.pos === draft.column);
+  const ops = col ? condOpsFor(col.type) : [];
+  const needsValue = draft.op !== "is_null" && draft.op !== "not_null";
+  const n = index + 1;
+  return (
+    <div
+      className="grid min-w-0 grid-cols-1 gap-2 rounded-md border bg-background p-2"
+      data-testid="calc-cond"
+    >
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <span className="text-xs font-medium text-muted-foreground">
+          {index === 0 ? "Hanya baris yang" : "dan"}
+        </span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-11 md:size-8"
+          aria-label={`Hapus syarat ${n}`}
+          onClick={onRemove}
+          data-testid="calc-cond-remove"
+        >
+          <IconX aria-hidden />
+        </Button>
+      </div>
+      <ColumnChoice
+        label={`Kolom syarat ${n}`}
+        testId="calc-cond-column"
+        value={draft.column}
+        columns={condColumns(columns)}
+        onChange={(pos) => onChange(condDraftForColumn(draft, pos, columns))}
+      />
+      <Choice
+        label={`Operator syarat ${n}`}
+        testId="calc-cond-op"
+        value={draft.op}
+        options={ops.map((o) => ({ value: o, label: COND_OP_LABEL[o] }))}
+        onChange={(op) => onChange({ ...draft, op })}
+      />
+      {needsValue && col?.type === "boolean" ? (
+        <Choice
+          label={`Nilai syarat ${n}`}
+          testId="calc-cond-value"
+          value={draft.text === "false" ? "false" : "true"}
+          options={[
+            { value: "true", label: "Ya" },
+            { value: "false", label: "Tidak" },
+          ]}
+          onChange={(text) => onChange({ ...draft, text })}
+        />
+      ) : needsValue ? (
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor={`${id}-value`} className="text-sm font-medium">
+            Nilai syarat {n}
+          </label>
+          <Input
+            id={`${id}-value`}
+            type={
+              col?.type === "date" ? "date" : col?.type === "timestamp" ? "datetime-local" : "text"
+            }
+            inputMode={col?.type === "integer" || col?.type === "decimal" ? "decimal" : undefined}
+            value={draft.text}
+            maxLength={200}
+            invalid={!!errorId}
+            aria-describedby={errorId}
+            placeholder={
+              col?.type === "text"
+                ? "mis. Delivered"
+                : col?.type === "integer" || col?.type === "decimal"
+                  ? "mis. 10"
+                  : undefined
+            }
+            className={TOUCH}
+            onChange={(e) => onChange({ ...draft, text: e.target.value })}
+            data-testid="calc-cond-value"
+          />
+        </div>
+      ) : null}
+    </div>
+  );
 }

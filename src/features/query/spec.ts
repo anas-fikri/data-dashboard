@@ -8,8 +8,11 @@ import type { ColumnSchema, ColumnType } from "@/features/ingest/infer";
 import {
   calcExprSchema,
   calcLabelSchema,
+  condNoValue,
   isCalcConst,
   isCalcLeaf,
+  type CalcCond,
+  type CalcCondOp,
   type CalcExpr,
 } from "@/features/widgets/calc";
 import type { NumberFormat, ShowAs } from "@/features/widgets/spec";
@@ -180,11 +183,24 @@ export interface PlanAggMeasure {
    */
   showAs?: ShowAs;
 }
+/**
+ * Syarat ukuran rumus terselesaikan (T-ddvg): kolom fisik + tipe, operator tertutup, nilai di parameter
+ * `$<param>` (tidak pernah ditulis ke teks SQL). Tanpa `param` untuk kosong/tidak kosong.
+ */
+export interface PlanCond {
+  col: string;
+  type: ColumnType;
+  op: CalcCondOp;
+  value?: string | number | boolean;
+  param?: string;
+}
 /** Daun rumus terselesaikan: agregat atas kolom fisik c<pos> + jenis angka hasilnya. */
 export interface PlanCalcLeaf {
   agg: Agg;
   col?: string;
   num: CalcNum;
+  /** Ukuran bersyarat (T-ddvg): hanya baris yang memenuhi semua syarat. */
+  where?: PlanCond[];
 }
 /** Konstanta rumus: nilai + nama parameter ($<param>), tidak pernah ditulis ke teks SQL. */
 export interface PlanCalcConst {
@@ -438,6 +454,7 @@ export function resolveCalc(
   col: (name: string) => ColumnSchema | undefined,
 ): { ok: true; calc: PlanCalcMeasure["calc"] } | { ok: false; message: string } {
   let consts = 0;
+  let conds = 0;
   let problem: string | null = null;
   let exact = true;
   let additive = true;
@@ -450,10 +467,20 @@ export function resolveCalc(
     }
     if (isCalcLeaf(e)) {
       if (e.agg !== "sum" && e.agg !== "count" && e.agg !== "count_blank") additive = false;
+      let where: PlanCond[] | undefined;
+      if (e.where?.length) {
+        where = [];
+        for (const w of e.where) {
+          const r = resolveCond(w, col, () => `${key}w${++conds}`);
+          if (typeof r === "string") problem ??= r;
+          else where.push(r);
+        }
+      }
+      const extra = where ? { where } : {};
       if (!e.column) {
         if (e.agg !== "count") problem ??= `Agregasi "${e.agg}" membutuhkan kolom.`;
         nums.add("integer");
-        return { agg: "count", num: "integer" };
+        return { agg: "count", num: "integer", ...extra };
       }
       const c = col(e.column);
       if (!c) {
@@ -483,7 +510,7 @@ export function resolveCalc(
               ? "decimal"
               : "integer";
       nums.add(num);
-      return { agg: sqlAgg(e.agg, c), col: `c${c.pos}`, num };
+      return { agg: sqlAgg(e.agg, c), col: `c${c.pos}`, num, ...extra };
     }
     if (e.op === "mul" || e.op === "div") {
       exact = false;
@@ -497,4 +524,29 @@ export function resolveCalc(
   const num: CalcNum =
     !exact || nums.has("double") ? "double" : nums.has("decimal") ? "decimal" : "integer";
   return { ok: true, calc: { expr: out, num, additive } };
+}
+
+/**
+ * Syarat ukuran (T-ddvg) → rencana; pesan galat bila kolom tidak ada/tersembunyi, operator tidak cocok
+ * tipe kolom, atau nilai tidak sesuai tipe (aturan sama dengan filter widget).
+ */
+function resolveCond(
+  w: CalcCond<string>,
+  col: (name: string) => ColumnSchema | undefined,
+  param: () => string,
+): PlanCond | string {
+  const c = col(w.column);
+  if (!c) return `Kolom syarat "${w.column}" tidak ada atau disembunyikan.`;
+  const base = { col: `c${c.pos}`, type: c.type, op: w.op };
+  if (condNoValue(w.op)) return base;
+  if (["gt", "gte", "lt", "lte"].includes(w.op) && !ORDERED.includes(c.type)) {
+    return `Syarat lebih/kurang dari hanya untuk kolom angka atau tanggal ("${c.name}").`;
+  }
+  if (w.op === "contains" && c.type !== "text") {
+    return `Syarat "mengandung" hanya untuk kolom teks ("${c.name}").`;
+  }
+  if (w.value === undefined || !checkValue(c.type, w.value)) {
+    return `Nilai syarat tidak sesuai tipe kolom "${c.name}".`;
+  }
+  return { ...base, value: w.value, param: param() };
 }

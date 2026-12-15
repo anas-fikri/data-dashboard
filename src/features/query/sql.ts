@@ -11,8 +11,10 @@ import { isAxisShowAs, shown } from "@/features/widgets/show-as";
 import {
   isPlanCalc,
   type Grain,
+  type PlanAggMeasure,
   type Plan,
   type PlanCalcExpr,
+  type PlanCond,
   type PlanFilter,
   type PlanMeasure,
 } from "./spec";
@@ -267,17 +269,60 @@ export function dimensionExpr(d: Plan["dimensions"][number]): string {
  */
 export function measureExpr(m: PlanMeasure): string {
   if (isPlanCalc(m)) return calcSql(m.calc.expr, m.calc.num);
-  const c = m.col ? ident(m.col) : "*";
-  return m.agg === "count"
-    ? `count(${c})`
-    : m.agg === "count_blank"
+  return aggSql(m.agg, m.col);
+}
+
+/**
+ * Agregat satu kolom; `where` (ukuran bersyarat T-ddvg) = klausa FILTER yang sama di setiap agregat
+ * penyusunnya, jadi COUNTIFS/SUMIFS dihitung per kelompok dalam satu pemindaian.
+ */
+function aggSql(agg: PlanAggMeasure["agg"], col: string | undefined, where?: string): string {
+  const c = col ? ident(col) : "*";
+  const f = where ? ` FILTER (WHERE ${where})` : "";
+  return agg === "count"
+    ? `count(${c})${f}`
+    : agg === "count_blank"
       ? // COUNTBLANK (T-bwza): sel kosong/hanya spasi sudah NULL sejak ingest.
-        `(count(*) - count(${c}))`
-      : m.agg === "count_distinct"
-        ? `count(DISTINCT ${c})`
-        : m.agg === "sum"
-          ? `coalesce(sum(${c}), 0)`
-          : `${m.agg}(${c})`;
+        `(count(*)${f} - count(${c})${f})`
+      : agg === "count_distinct"
+        ? `count(DISTINCT ${c})${f}`
+        : agg === "sum"
+          ? `coalesce(sum(${c})${f}, 0)`
+          : `${agg}(${c})${f}`;
+}
+
+/**
+ * Syarat ukuran (T-ddvg) → SQL, aturan sama dengan filterClauses (teks tidak peka huruf besar/kecil,
+ * "bukan X" menyertakan sel kosong). Nilai hanya lewat parameter `$<param>` (diikat bindCalc).
+ */
+export function condSql(w: PlanCond): string {
+  const c = ident(w.col);
+  if (w.op === "is_null") return `${c} IS NULL`;
+  if (w.op === "not_null") return `${c} IS NOT NULL`;
+  const p = `$${w.param!}`;
+  const v =
+    w.type === "date"
+      ? `CAST(${p} AS DATE)`
+      : w.type === "timestamp"
+        ? `CAST(${p} AS TIMESTAMP)`
+        : w.type === "decimal" || w.type === "integer" || w.type === "duration"
+          ? `CAST(${p} AS DOUBLE)`
+          : w.type === "boolean"
+            ? `CAST(${p} AS BOOLEAN)`
+            : `CAST(${p} AS VARCHAR)`;
+  const text = w.type === "text";
+  // Tanggal-waktu dibandingkan per menit (isian editor HH:MM): "= 10:00" cocok dengan 10:00:27 (review T-ddvg M1).
+  const minute = (x: string) => `date_trunc('minute', ${x})`;
+  const k = text ? `lower(${c})` : w.type === "timestamp" ? minute(c) : c;
+  const val = text ? `lower(${v})` : w.type === "timestamp" ? minute(v) : v;
+  switch (w.op) {
+    case "contains":
+      return `contains(lower(${c}), lower(${v}))`;
+    case "neq":
+      return `(${c} IS NULL OR ${k} <> ${val})`;
+    default:
+      return `${k} ${OP_SQL[w.op]} ${val}`;
+  }
 }
 
 /**
@@ -306,7 +351,7 @@ export function calcSql(e: PlanCalcExpr, num: "integer" | "decimal" | "double"):
       return `CAST($${n.param} AS ${t})`;
     }
     if ("agg" in n) {
-      const a = measureExpr({ key: "", agg: n.agg, col: n.col });
+      const a = aggSql(n.agg, n.col, n.where?.map(condSql).join(" AND "));
       if (num === "double") return finite(`CAST(${a} AS DOUBLE)`);
       return num === "decimal" ? `CAST(${a} AS DECIMAL(38,6))` : a;
     }
@@ -328,12 +373,13 @@ export function calcSql(e: PlanCalcExpr, num: "integer" | "decimal" | "double"):
   return go(e);
 }
 
-/** Konstanta semua field terhitung rencana, [nama parameter, nilai]. */
-function calcParams(measures: PlanMeasure[]): [string, number][] {
-  const out: [string, number][] = [];
+/** Konstanta + nilai syarat semua field terhitung rencana, [nama parameter, nilai]. */
+function calcParams(measures: PlanMeasure[]): [string, string | number | boolean][] {
+  const out: [string, string | number | boolean][] = [];
   const walk = (n: PlanCalcExpr) => {
     if ("param" in n) out.push([n.param, n.const]);
     else if ("op" in n) n.args.forEach(walk);
+    else for (const w of n.where ?? []) if (w.param) out.push([w.param, paramValue(w.value!)]);
   };
   for (const m of measures) if (isPlanCalc(m)) walk(m.calc.expr);
   return out;
@@ -357,6 +403,7 @@ export function measureCols(m: PlanMeasure): string[] {
   const walk = (n: PlanCalcExpr) => {
     if ("agg" in n) {
       if (n.col) out.push(n.col);
+      for (const w of n.where ?? []) out.push(w.col);
     } else if ("op" in n) n.args.forEach(walk);
   };
   walk(m.calc.expr);

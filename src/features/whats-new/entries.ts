@@ -14,6 +14,14 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    version: "1.25",
+    date: "2026-12-15",
+    items: [
+      "Hitung bersyarat seperti COUNTIF/SUMIF Excel: di field terhitung, setiap ukuran bisa diberi syarat (mis. hanya Status = Delivered), sampai 3 syarat sekaligus. Contoh % terkirim = Jumlah baris [Status = Delivered] ÷ Jumlah baris.",
+      "Kartu Angka tidak lagi menampilkan nama ukuran dobel di bawah judul.",
+    ],
+  },
+  {
     version: "1.24",
     date: "2026-11-17",
     items: [

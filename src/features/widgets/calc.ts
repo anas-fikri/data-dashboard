@@ -17,6 +17,34 @@ export const CALC_DEPTH_MAX = 6;
 export const CALC_AGGS_MAX = 8;
 export const CALC_CONST_MAX = 1e15;
 export const CALC_LABEL_MAX = 60;
+/** Ukuran bersyarat (T-ddvg): maksimal syarat per ukuran rumus (di-AND, seperti COUNTIFS/SUMIFS). */
+export const CALC_COND_MAX = 3;
+export const CALC_COND_TEXT_MAX = 200;
+export const CALC_COND_OPS = [
+  "eq",
+  "neq",
+  "gt",
+  "gte",
+  "lt",
+  "lte",
+  "contains",
+  "is_null",
+  "not_null",
+] as const;
+export type CalcCondOp = (typeof CALC_COND_OPS)[number];
+/** Tanggal kalender 'YYYY-MM-DD' yang benar-benar ada (isian syarat tanggal). */
+export function isCalendarDay(v: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return false;
+  const t = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return (
+    t.getUTCFullYear() === Number(m[1]) &&
+    t.getUTCMonth() === Number(m[2]) - 1 &&
+    t.getUTCDate() === Number(m[3])
+  );
+}
+/** Operator tanpa nilai. */
+export const condNoValue = (op: CalcCondOp) => op === "is_null" || op === "not_null";
 const CALC_AGGS = [
   "sum",
   "avg",
@@ -33,7 +61,13 @@ export type CalcExpr<C = number> =
   | { op: "neg"; args: [CalcExpr<C>] }
   | CalcLeaf<C>
   | { const: number };
-export type CalcLeaf<C = number> = { agg: Agg; column?: C };
+/**
+ * Ukuran rumus, opsional bersyarat (T-ddvg): hanya baris yang memenuhi SEMUA syarat `where` yang
+ * diagregasi (COUNTIFS/SUMIFS) — dikompilasi ke `agg(...) FILTER (WHERE ...)`, nilai lewat parameter.
+ */
+export type CalcLeaf<C = number> = { agg: Agg; column?: C; where?: CalcCond<C>[] };
+/** Satu syarat ukuran: kolom, operator tertutup, nilai (tidak ada untuk kosong/tidak kosong). */
+export type CalcCond<C = number> = { column: C; op: CalcCondOp; value?: string | number | boolean };
 
 export const isCalcLeaf = <C>(e: CalcExpr<C>): e is CalcLeaf<C> => "agg" in e;
 export const isCalcConst = <C>(e: CalcExpr<C>): e is { const: number } => "const" in e;
@@ -48,7 +82,10 @@ export function calcLeaves<C>(e: CalcExpr<C>): CalcLeaf<C>[] {
 /** Pohon yang sama dengan rujukan kolom daun dipetakan (remap versi, posisi → nama). */
 export function mapCalcColumns<A, B>(e: CalcExpr<A>, f: (c: A) => B): CalcExpr<B> {
   if (isCalcLeaf(e)) {
-    return e.column === undefined ? { agg: e.agg } : { agg: e.agg, column: f(e.column) };
+    const leaf: CalcLeaf<B> =
+      e.column === undefined ? { agg: e.agg } : { agg: e.agg, column: f(e.column) };
+    if (e.where?.length) leaf.where = e.where.map((w) => ({ ...w, column: f(w.column) }));
+    return leaf;
   }
   if (isCalcConst(e)) return { const: e.const };
   if (e.op === "neg") return { op: "neg", args: [mapCalcColumns(e.args[0], f)] };
@@ -119,22 +156,63 @@ function parseNode<C>(v: unknown, column: z.ZodType<C>): Parsed<C> {
     return { ok: true, expr: { const: c } };
   }
   if ("agg" in v) {
-    if (!keysOk(v, ["agg", "column"])) return bad("Bagian rumus tidak dikenal.");
+    if (!keysOk(v, ["agg", "column", "where"])) return bad("Bagian rumus tidak dikenal.");
     const agg = z.enum(CALC_AGGS).safeParse(v.agg);
     if (!agg.success) return bad("Agregasi di rumus tidak dikenal.");
+    const where = parseWhere(v.where, column);
+    if (!where.ok) return where;
+    const extra = where.where ? { where: where.where } : {};
     if (v.column === undefined) {
       if (agg.data !== "count") return bad("Agregasi di rumus ini membutuhkan kolom.");
-      return { ok: true, expr: { agg: "count" } };
+      return { ok: true, expr: { agg: "count", ...extra } };
     }
     const col = column.safeParse(v.column);
     if (!col.success) return bad("Kolom di rumus tidak valid.");
-    return { ok: true, expr: { agg: agg.data, column: col.data } };
+    return { ok: true, expr: { agg: agg.data, column: col.data, ...extra } };
   }
   return bad("Bagian rumus tidak dikenal.");
 }
 
-/** Kunci agregat unik (agregasi + kolom). */
-const aggKey = <C>(l: CalcLeaf<C>) => `${l.agg}\n${JSON.stringify(l.column ?? null)}`;
+/** Syarat ukuran (T-ddvg): tidak ada = tanpa syarat; larik 1..3 syarat berbentuk tertutup. */
+function parseWhere<C>(
+  v: unknown,
+  column: z.ZodType<C>,
+): { ok: true; where?: CalcCond<C>[] } | { ok: false; message: string } {
+  if (v === undefined) return { ok: true };
+  if (!Array.isArray(v) || v.length === 0) return bad("Syarat ukuran tidak valid.");
+  if (v.length > CALC_COND_MAX) {
+    return bad(`Satu ukuran maksimal ${CALC_COND_MAX} syarat.`);
+  }
+  const out: CalcCond<C>[] = [];
+  for (const w of v) {
+    if (!isObject(w) || !keysOk(w, ["column", "op", "value"])) {
+      return bad("Syarat ukuran tidak valid.");
+    }
+    const col = column.safeParse(w.column);
+    if (!col.success) return bad("Kolom syarat tidak valid.");
+    const op = z.enum(CALC_COND_OPS).safeParse(w.op);
+    if (!op.success) return bad("Operator syarat tidak dikenal.");
+    if (condNoValue(op.data)) {
+      if (w.value !== undefined) return bad("Syarat kosong/tidak kosong tidak memakai nilai.");
+      out.push({ column: col.data, op: op.data });
+      continue;
+    }
+    const val = w.value;
+    const okValue =
+      (typeof val === "string" && val.length <= CALC_COND_TEXT_MAX) ||
+      typeof val === "boolean" ||
+      (typeof val === "number" && Number.isFinite(val) && Math.abs(val) <= CALC_CONST_MAX);
+    if (!okValue)
+      return bad("Nilai syarat wajib diisi (teks maks. 200 karakter atau angka biasa).");
+    if (typeof val === "string" && !val.trim()) return bad("Nilai syarat wajib diisi.");
+    out.push({ column: col.data, op: op.data, value: val as string | number | boolean });
+  }
+  return { ok: true, where: out };
+}
+
+/** Kunci agregat unik (agregasi + kolom + syarat). */
+const aggKey = <C>(l: CalcLeaf<C>) =>
+  `${l.agg}\n${JSON.stringify(l.column ?? null)}\n${JSON.stringify(l.where ?? null)}`;
 
 /** Validasi penuh satu pohon (bentuk → isi → jumlah agregat unik). */
 export function parseCalcExpr<C>(v: unknown, column: z.ZodType<C>): Parsed<C> {
