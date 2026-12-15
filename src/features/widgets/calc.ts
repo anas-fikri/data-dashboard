@@ -87,8 +87,13 @@ export function calcLeaves<C>(e: CalcExpr<C>): CalcLeaf<C>[] {
  */
 export function calcDrillWhere<C>(e: CalcExpr<C>): { where: CalcCond<C>[] } | "mixed" | null {
   const leaves = calcLeaves(e);
-  const keys = leaves.map((l) => JSON.stringify(l.where ?? []));
+  // Urutan syarat (AND) tidak mengubah barisnya.
+  const keys = leaves.map((l) =>
+    JSON.stringify((l.where ?? []).map((w) => JSON.stringify(w)).sort()),
+  );
   if (keys.every((k) => k === "[]")) return null;
+  // Jumlah kosong bersyarat: baris yang dihitung juga harus kosong kolomnya — tidak diwakili syarat saja.
+  if (leaves.some((l) => l.agg === "count_blank")) return "mixed";
   return keys.every((k) => k === keys[0]) ? { where: leaves[0]!.where! } : "mixed";
 }
 

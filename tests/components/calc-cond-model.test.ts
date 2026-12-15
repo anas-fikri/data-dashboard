@@ -4,6 +4,7 @@ import {
   calcLeafText,
   checkCalc,
   condDraftForColumn,
+  condDraftOf,
   condFromDraft,
   condOpsFor,
   condText,
@@ -130,5 +131,30 @@ describe("teks dan token", () => {
       "T10",
     );
     expect(condText({ column: 6, op: "gte", value: "2026-01-05" }, cols)).not.toContain("Invalid");
+  });
+});
+
+describe("ubah syarat chip (T-9ahg)", () => {
+  const cols = [...COLS, c(6, "Waktu", "timestamp")];
+  const roundTrip = (w: Parameters<typeof condDraftOf>[0]) => condFromDraft(condDraftOf(w), cols);
+  it("syarat tersimpan → draf → syarat yang sama (angka desimal tidak jadi ribuan)", () => {
+    for (const w of [
+      { column: 3, op: "gte", value: 1.125 },
+      { column: 3, op: "lt", value: -2.375 },
+      { column: 3, op: "eq", value: 1e-7 },
+      { column: 3, op: "eq", value: 1250000 },
+      { column: 2, op: "eq", value: "Delivered" },
+      { column: 4, op: "eq", value: "2026-01-05" },
+      { column: 5, op: "eq", value: false },
+      { column: 6, op: "gte", value: "2026-01-05T10:30" },
+      { column: 2, op: "is_null" },
+    ] as const) {
+      expect(roundTrip(w), JSON.stringify(w)).toEqual({ ok: true, cond: w });
+    }
+  });
+  it("waktu tersimpan berdetik/berspasi dimuat sebagai YYYY-MM-DDTHH:MM", () => {
+    expect(condDraftOf({ column: 6, op: "eq", value: "2026-01-05 10:30:15" }).text).toBe(
+      "2026-01-05T10:30",
+    );
   });
 });

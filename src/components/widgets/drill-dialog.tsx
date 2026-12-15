@@ -120,8 +120,8 @@ export function DrillDialog({
           <Dialog.Description className="border-b px-3 py-1 text-xs text-muted-foreground md:px-4">
             Baris data {title ? `“${title}”` : "widget ini"} untuk kategori ini
             {blankOf ? ` yang dihitung “${blankOf}” (kolomnya kosong)` : ""}
-            {condOf && !condOf.mixed ? ` yang memenuhi syarat ukuran “${condOf.label}”` : ""}, dengan
-            filter dashboard yang sedang berlaku.
+            {condOf && !condOf.mixed ? ` yang memenuhi syarat ukuran “${condOf.label}”` : ""},
+            dengan filter dashboard yang sedang berlaku.
             {condOf?.mixed ? (
               <span data-testid="drill-cond-note">
                 {` Syarat ukuran “${condOf.label}” berbeda di tiap bagian rumus, jadi baris ini belum disaring syarat itu.`}

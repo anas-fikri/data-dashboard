@@ -243,8 +243,22 @@ function storedValueOk(w: CalcCond, type: SourceColumn["type"]): boolean {
 }
 
 /** Syarat tersimpan → draf (untuk diubah). */
+/**
+ * Syarat tersimpan → draf isian (ubah chip, T-9ahg) yang dibaca ulang condFromDraft ke nilai yang sama:
+ * angka bergaya Indonesia tanpa titik ribuan (1.125 → "1,125", bukan "1.125" = seribu seratus dua puluh
+ * lima), waktu dipotong ke YYYY-MM-DDTHH:MM seperti isian datetime-local.
+ */
 export function condDraftOf(w: CalcCond): CondDraft {
-  return { column: w.column, op: w.op, text: w.value === undefined ? "" : String(w.value) };
+  const v = w.value;
+  const text =
+    v === undefined
+      ? ""
+      : typeof v === "number"
+        ? v.toLocaleString("id-ID", { useGrouping: false, maximumFractionDigits: 20 })
+        : typeof v === "string" && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(v)
+          ? v.slice(0, 16).replace(" ", "T")
+          : String(v);
+  return { column: w.column, op: w.op, text };
 }
 
 /** Teks syarat: "Status = Delivered", "Berat ≥ 10", "Status kosong". */

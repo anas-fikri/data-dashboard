@@ -191,6 +191,18 @@ describe("Lihat baris data ukuran bersyarat (T-9ahg)", { timeout: 60_000 }, () =
     expect(
       calcDrillWhere({ op: "div", args: [{ agg: "count", where: [K3] }, { agg: "count" }] }),
     ).toBe("mixed");
+    // Urutan syarat tidak penting; Jumlah kosong bersyarat tidak terwakili syarat saja.
+    const A = { column: 3, op: "gte", value: "2026-02-01" } as const;
+    expect(
+      calcDrillWhere({
+        op: "add",
+        args: [
+          { agg: "count", where: [K3, A] },
+          { agg: "count", where: [A, K3] },
+        ],
+      }),
+    ).toEqual({ where: [K3, A] });
+    expect(calcDrillWhere({ agg: "count_blank", column: 4, where: [K3] })).toBe("mixed");
   });
 
   it("COUNTIF: baris yang dibuka = baris yang dihitung (teks tidak peka huruf besar/kecil)", async () => {
