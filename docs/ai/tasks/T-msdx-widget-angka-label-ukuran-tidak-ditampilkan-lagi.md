@@ -1,15 +1,23 @@
 ---
 id: T-msdx
 title: 'Widget Angka: label ukuran tidak ditampilkan lagi di dalam kartu (masukan CCO — dobel dengan judul)'
-status: in_review
+status: done
 profile: standard
 created: "2026-12-15T01:16:34Z"
-updated: "2026-12-15T01:49:31Z"
+updated: "2026-12-15T01:55:48Z"
+closed: "2026-12-15T01:55:48Z"
 created_by: claude-code
 workers:
   - claude-code
 branch: claude/cool-babbage-t5yojt
 base: f55097cfda435060354e060388476d27815ebdbb
+paths:
+  - osv-scanner.toml
+  - package-lock.json
+  - package.json
+  - src/components/dashboards/widget-card.tsx
+  - src/components/widgets/kpi-view.tsx
+  - tests/components/kpi-line-height.test.ts
 review:
   passes:
     - "n": 1
@@ -17,16 +25,85 @@ review:
       at: "2026-12-15T01:18:54Z"
       findings: 2
       tree: 233de362c849f8e5a4ee52ebbd9dab33916745a0d90be9a17152f9b7f92f81ad
+    - "n": 2
+      by: claude-reviewer-subagent
+      at: "2026-12-15T01:52:21Z"
+      findings: 0
+      tree: 37792bb80950f8ecc37187f3bae804ecbc697b45f35b38dfbcd7290ed45e9c33
 evidence:
   check:
     cmd: npm run check
     exit_code: 0
-    duration_ms: 169343
-    summary: "…9-jr93-m5j4\nfix available via `npm audit fix`\nnode_modules/@typescript-eslint/typescript-estree/node_modules/minimatch\n  @typescript-eslint/typescript-estree  \n  Depends on vulnerable versions of minimatch\n  node_modules/@typescript-eslint/typescript-estree\n    @typescript-eslint/parser  8.71.1-alpha.0 - 8.71.1\n    Depends on vulnerable versions of @typescript-eslint/typescript-estree\n    node_modules/@typescript-eslint/parser\n      @typescript-eslint/eslint-plugin  8.71.1-alpha.0 - 8.71.1\n      Depends on vulnerable versions of @typescript-eslint/parser\n      Depends on vulnerable versions of @typescript-eslint/type-utils\n      Depends on vulnerable versions of @typescript-eslint/utils\n      node_modules/@typescript-eslint/eslint-plugin\n    @typescript-eslint/type-utils  8.71.1-alpha.0 - 8.71.1\n    Depends on vulnerable versions of @typescript-eslint/typescript-estree\n    Depends on vulnerable versions of @typescript-eslint/utils\n    node_modules/@typescript-eslint/type-utils\n    @typescript-eslint/utils  8.71.1-alpha.0 - 8.71.1\n    Depends on vulnerable versions of @typescript-eslint/typescript-estree\n    node_modules/@typescript-eslint/utils\n    typescript-eslint  8.71.1-alpha.0 - 8.71.1\n    Depends on vulnerable versions of @typescript-eslint/eslint-plugin\n    Depends on vulnerable versions of @typescript-eslint/parser\n    Depends on vulnerable versions of @typescript-eslint/typescript-estree\n    Depends on vulnerable versions of @typescript-eslint/utils\n    node_modules/typescript-eslint\n\nunzipper  <=0.12.4\nSeverity: high\nunzipper: Zip Slip Arbitrary File Write via Sibling-Prefix Path Validation Bypass - https://github.com/advisories/GHSA-2756-j7rr-9464\nfix available via `npm audit fix --force`\nWill install exceljs@1.7.0, which is a breaking change\nnode_modules/unzipper\n\n14 vulnerabilities (5 moderate, 9 high)\n\nTo address issues that do not require attention, run:\n  npm audit fix\n\nTo address all issues (including breaking changes), run:\n  npm audit fix --force"
-    at: "2026-12-15T01:28:35Z"
-    tree: ba8c8d47a34c0c86dd0349891db77a56e16a6cff6c7161ca6abee0f5b7246610
+    duration_ms: 158255
+    summary: |-
+      …msg":"kuota pengguna tidak terbaca"}
+
+       Test Files  257 passed | 3 skipped (260)
+            Tests  3412 passed | 29 skipped (3441)
+         Start at  01:50:34
+         Duration  105.15s (tests 83%, import 14%, transform 3%)
+
+          Isolate  260 workers spawned · ~75ms startup each (spawn + environment, per file)
+                   at least ~6.45s faster with isolate: false — reuses workers across files instead of one per file
+
+
+      > data-dashboard@1.24.1 audit
+      > npm audit --audit-level=high --omit=dev && npm audit --audit-level=critical
+
+      found 0 vulnerabilities
+      # npm audit report
+
+      glob  <=14.0.5
+      Severity: moderate
+      Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces - https://github.com/advisories/GHSA-c6wh-w8c3-cv3g
+      fix available via `npm audit fix --force`
+      Will install exceljs@1.7.0, which is a breaking change
+      node_modules/glob
+        archiver-utils  >=0.2.0
+        Depends on vulnerable versions of glob
+        node_modules/archiver-utils
+        node_modules/zip-stream/node_modules/archiver-utils
+          archiver  0.20.0 - 7.0.1
+          Depends on vulnerable versions of archiver-utils
+          Depends on vulnerable versions of zip-stream
+          node_modules/archiver
+            exceljs  >=0.3.1
+            Depends on vulnerable versions of archiver
+            Depends on vulnerable versions of unzipper
+            node_modules/exceljs
+          zip-stream  0.8.0 - 6.0.1
+          Depends on vulnerable versions of archiver-utils
+          node_modules/zip-stream
+        rimraf  2.3.0 - 3.0.2 || 4.2.0 - 6.1.3
+        Depends on vulnerable versions of glob
+        node_modules/rimraf
+
+      unzipper  <=0.12.4
+      Severity: high
+      unzipper: Zip Slip Arbitrary File Write via Sibling-Prefix Path Validation Bypass - https://github.com/advisories/GHSA-2756-j7rr-9464
+      fix available via `npm audit fix --force`
+      Will install exceljs@1.7.0, which is a breaking change
+      node_modules/unzipper
+
+      7 vulnerabilities (5 moderate, 2 high)
+
+      To address issues that do not require attention, run:
+        npm audit fix
+
+      To address all issues (including breaking changes), run:
+        npm audit fix --force
+    at: "2026-12-15T01:52:21Z"
+    tree: 37792bb80950f8ecc37187f3bae804ecbc697b45f35b38dfbcd7290ed45e9c33
+  commits:
+    - 35e4116
+    - 5c629b2
+    - 892e1da
+    - cf5a9ed
+  acceptance:
+    total: 2
+    done: 2
   audit:
-    at: "2026-12-15T01:46:03Z"
+    at: "2026-12-15T01:52:22Z"
     passed: true
     tree: 37792bb80950f8ecc37187f3bae804ecbc697b45f35b38dfbcd7290ed45e9c33
     results:
@@ -36,7 +113,7 @@ evidence:
           Scanning dir .
           Starting filesystem walk for root: /
           Scanned /home/user/data-dashboard/package-lock.json file and found 837 packages
-          End status: 330 dirs visited, 2245 inodes visited, 1 Extract calls, 40.310709ms elapsed, 40.310924ms wall time
+          End status: 339 dirs visited, 2263 inodes visited, 1 Extract calls, 40.79461ms elapsed, 40.794711ms wall time
           Loaded filter from: /home/user/data-dashboard/osv-scanner.toml
           Loaded npm local db from /root/.cache/osv-scanner/npm/all.zip
           GHSA-c6wh-w8c3-cv3g and 1 alias have been filtered out because: glob 7.2.3 hanya lewat exceljs (devDependency, dipakai e2e untuk menulis fixture xlsx). Celah: pola ignore absolut saat root/cwd berisi kurung kurawal — tidak dipakai. Perbaikan butuh glob 14 (mayor) yang memutus archiver/exceljs.
@@ -107,3 +184,11 @@ Impact: tampilan semua widget Angka (layar + cetak). Security: N/A. Rollback: im
 ## Notes
 
 - 2026-12-15T01:16:43Z Masukan CCO 2026-12 (email 'Masukan CCO - Untuk Dashboard Slicer' butir 2). Unit kpi + semua unit lulus; e2e tidak bergantung pada label terlihat.
+
+## Evidence
+<!-- Generated by aitk close. -->
+- Check: `npm run check` → exit 0 at 2026-12-15T01:52:21Z (158255 ms)
+- Acceptance criteria: 2/2 satisfied
+- Commits: 35e4116, 5c629b2, 892e1da, cf5a9ed
+- Review pass 1 by claude-reviewer-subagent: 2 findings
+- Review pass 2 by claude-reviewer-subagent: 0 findings
