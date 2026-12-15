@@ -182,7 +182,7 @@ test.describe("isi panduan (T-xfzy)", () => {
       article(n).getByRole("heading", { level: 3, name: "Menulis angka di rumus" }),
     ).toBeVisible();
     // Tabel padanan Excel, Tampilkan sebagai, cara tulis angka, contoh rumus.
-    await expect(article(n).locator("table")).toHaveCount(4);
+    await expect(article(n).locator("table")).toHaveCount(5); // + tabel ukuran bersyarat (T-ddvg)
     await expect(article(n)).not.toContainText("| ---");
 
     await n.goto("/panduan/satu-pivot-banyak-widget");
