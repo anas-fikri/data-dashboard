@@ -133,7 +133,9 @@ export function KpiView({
     textWidth,
     // Tinggi kotak hanya membatasi bila kartu tidak tumbuh mengikuti isinya (tumpukan ponsel tumbuh).
     fixedHeight && size ? (row) => kpiHeightPx(size.height, row, rootPx(), extraRem) : undefined,
-    !sameAsTitle,
+    // Label ukuran tidak ditampilkan di dalam kartu (masukan pengguna: judul kartu sudah menamainya, jadi
+    // terbaca dobel) — barisnya hanya ada bila satuan "Rp" pindah ke sana; label tetap untuk pembaca layar.
+    false,
     0.875 * rootPx(),
   );
 
@@ -149,13 +151,12 @@ export function KpiView({
             "flex min-w-0 gap-1 text-sm text-muted-foreground",
             !shown.label && "sr-only",
           )}
-          title={sameAsTitle ? undefined : label}
         >
-          {sameAsTitle ? null : <span className="truncate">{label}</span>}
+          {sameAsTitle ? null : <span className="sr-only">{label}</span>}
           {/* Satuan yang dipindah dari angka; pembaca layar mendengarnya di nilai lengkap. */}
           {shown.unit ? (
             <span className="shrink-0" aria-hidden>
-              {sameAsTitle ? shown.unit : `(${shown.unit})`}
+              {shown.unit}
             </span>
           ) : null}
         </p>
