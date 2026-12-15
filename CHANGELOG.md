@@ -130,6 +130,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sah di versi lama. Sheet tambahan tidak digabung bila ada sheet yang butuh pemetaan kolom (diabaikan seperti v1.18);
   nilai kolom yang tidak lolos vonis di sheet gabungan → unggahan gagal dengan alasannya.
 
+## [1.25.4] - 2026-12-15
+
+### Fixed
+
+- **pemetaan kolom:** setelah **Simpan pemetaan**, halaman kembali pindah ke dataset saat selesai, menampilkan tinjauan nilai yang tidak cocok, atau pesan galat job. Sejak v1.21 status akhir job dibalas "tidak ditemukan" sehingga halaman hanya dimuat ulang ("Tidak ada file yang perlu dipetakan") (T-vxp0)
+
+### Notes
+
+- **v1.25.4 (T-vxp0):** tanpa migrasi, tanpa perubahan panduan (runbook-deploy §54).
+
 ## [1.25.3] - 2026-12-15
 
 ### Fixed

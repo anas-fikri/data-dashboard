@@ -1601,3 +1601,16 @@ bash deploy/server-release.sh 1.25.3
 ```
 
 Lalu seed panduan 16/18 seperti §51. Rollback ke v1.25.2 aman (label ekspor kembali "(Lainnya)").
+
+## 54. Rilis v1.25.4 (tanpa migrasi)
+
+T-vxp0: halaman pemetaan kolom kembali menampilkan hasil job (pindah ke dataset / tinjauan / galat). Tanpa migrasi, tanpa
+seed panduan.
+
+```bash
+cd /data/docker-data/data-dashboard
+bash deploy/server-release.sh 1.25.4
+```
+
+Pemetaan yang disimpan sebelum rilis ini tetap diterapkan (job berjalan normal; hanya tampilan halaman yang salah). Cek
+Riwayat versi dataset bila pengguna sempat melihat "Tidak ada file yang perlu dipetakan". Rollback ke v1.25.3 aman.
