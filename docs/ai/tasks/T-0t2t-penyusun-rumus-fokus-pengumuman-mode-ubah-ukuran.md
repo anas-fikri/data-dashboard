@@ -1,15 +1,22 @@
 ---
 id: T-0t2t
 title: 'Penyusun rumus: fokus & pengumuman mode Ubah ukuran/syarat (temuan Low review T-9ahg)'
-status: in_progress
+status: in_review
 profile: standard
 created: "2026-12-15T07:07:13Z"
-updated: "2026-12-15T10:22:52Z"
+updated: "2026-12-15T10:24:22Z"
 created_by: claude-code
 workers:
   - claude-code
 branch: claude/cool-babbage-t5yojt
 base: 8892a7e1b6c7aba5098ce84def04ed0bdaafc8bb
+review:
+  passes:
+    - "n": 1
+      by: claude-reviewer-subagent
+      at: "2026-12-15T10:24:22Z"
+      findings: 1
+      tree: 44317560898cd927bd213bb61380e7823d7a2e7617eb3af3f236bac0b258e5fd
 ---
 
 ## Objective

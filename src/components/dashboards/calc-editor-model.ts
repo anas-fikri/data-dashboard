@@ -190,8 +190,16 @@ export function condFromDraft(
   if (!c) return { ok: false, message: "Pilih kolom syarat." };
   if (!condOpsFor(c.type).includes(d.op)) return { ok: false, message: "Pilih operator syarat." };
   if (condNoValue(d.op)) return { ok: true, cond: { column: d.column, op: d.op } };
-  if (d.keep && d.keep.column === d.column && d.keep.text === d.text) {
-    return { ok: true, cond: { column: d.column, op: d.op, value: d.keep.value } };
+  // Nilai tersimpan dipakai hanya bila masih cocok tipe kolom (tipe bisa berubah di versi data baru;
+  // isian yang sama lalu dibaca ulang sesuai tipe barunya → chip "perlu diperbaiki" terperbaiki).
+  const kept = d.keep ? { column: d.column, op: d.op, value: d.keep.value } : null;
+  if (
+    kept &&
+    d.keep!.column === d.column &&
+    d.keep!.text === d.text &&
+    storedValueOk(kept, c.type)
+  ) {
+    return { ok: true, cond: kept };
   }
   const text = d.text.trim();
   if (!text) return { ok: false, message: `Isi nilai syarat untuk “${c.name}”.` };

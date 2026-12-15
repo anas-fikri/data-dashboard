@@ -182,6 +182,14 @@ describe("nilai tersimpan saat chip diubah (T-0t2t)", () => {
       "2026-01-05T00:00",
     );
   });
+  it("tipe kolom berubah (angka → teks) → isian dibaca ulang sesuai tipe baru", () => {
+    const d = condDraftOf({ column: 3, op: "eq", value: 10 }, cols);
+    const asText = cols.map((x) => (x.pos === 3 ? { ...x, type: "text" as const } : x));
+    expect(condFromDraft(d, asText)).toEqual({
+      ok: true,
+      cond: { column: 3, op: "eq", value: "10" },
+    });
+  });
   it("isian diubah, atau kolom diganti → nilai dibaca dari isian", () => {
     const d = condDraftOf({ column: 3, op: "eq", value: 1e-21 }, cols);
     expect(condFromDraft({ ...d, text: "2,5" }, cols)).toEqual({
