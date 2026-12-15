@@ -1578,3 +1578,15 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml run --rm worker n
 
 Belum deploy v1.25.0? Langsung v1.25.1 (mencakup v1.25.0). Rollback ke v1.25.0 aman (konfigurasi widget tidak berubah;
 hanya baris dialog Lihat baris data kembali tidak disaring syarat).
+
+## 52. Rilis v1.25.2 (tanpa migrasi)
+
+T-0t2t: perbaikan kecil penyusun rumus (fokus + pengumuman mode ubah, nilai syarat tersimpan tidak berubah saat chip
+diubah) dan catatan dialog Lihat baris data. Tanpa migrasi, tanpa seed panduan.
+
+```bash
+cd /data/docker-data/data-dashboard
+bash deploy/server-release.sh 1.25.2
+```
+
+Belum deploy v1.25.1? Langsung v1.25.2, lalu seed panduan 16/18 seperti §51. Rollback ke v1.25.1 aman.

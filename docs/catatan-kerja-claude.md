@@ -62,7 +62,7 @@ dengan beban mesin tinggi bisa timeout transaksi (P2028) — jalankan per projec
 - **T-4wsj** (gulir baris dashboard) diblokir: tidak bisa direproduksi di Chromium (roda mouse lihat/ubah dan sentuh ponsel
   jalan); menunggu widget/perangkat/rekaman dari pemilik. Dugaan: Tabel berhenti di 100 baris/halaman, Pivot di 200 baris.
 - Rilis **v1.25.1** (PR #44): **T-9ahg** drill "Lihat baris data" ikut syarat ukuran + ubah syarat chip. Tanpa migrasi →
-  `bash deploy/server-release.sh 1.25.1` + seed panduan 16/18 (runbook §51; mencakup v1.25.0). Lanjutan Low → **T-0t2t**. Masukan CCO #1 (template dashboard) dan #3
+  `bash deploy/server-release.sh 1.25.1` + seed panduan 16/18 (runbook §51; mencakup v1.25.0). Lanjutan Low **T-0t2t** selesai → rilis **v1.25.2** (PR #45, tanpa migrasi, runbook §52). Masukan CCO #1 (template dashboard) dan #3
   (folder dashboard) menunggu keputusan pemilik.
 
 ## Posisi terakhir (2026-11-12 siang, sesi cloud)

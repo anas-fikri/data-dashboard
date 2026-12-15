@@ -396,7 +396,12 @@ test.describe("field terhitung (T-069)", () => {
     const tokens = editor.getByTestId("calc-token");
     await tokens.first().focus();
     await page.keyboard.press("Enter");
-    // Ukuran + syarat chip dimuat untuk diubah; Batal mengembalikan tanpa perubahan.
+    // Ukuran + syarat chip dimuat untuk diubah; fokus ke isian Ukuran dan mode diumumkan (T-0t2t).
+    await expect(editor.getByTestId("calc-agg")).toBeFocused();
+    await expect(editor.getByTestId("calc-edit-status")).toContainText(
+      "Mengubah bagian 1: Total Pendapatan",
+    );
+    // Batal mengembalikan tanpa perubahan.
     await expect(editor.getByLabel("Nilai syarat 1", { exact: true })).toHaveValue("wilayah b");
     await expect(editor.getByTestId("calc-add-measure")).toContainText("Simpan Total Pendapatan");
     await editor.getByTestId("calc-edit-cancel").click();

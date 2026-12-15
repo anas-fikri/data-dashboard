@@ -1,17 +1,125 @@
 ---
 id: T-0t2t
 title: 'Penyusun rumus: fokus & pengumuman mode Ubah ukuran/syarat (temuan Low review T-9ahg)'
-status: todo
+status: done
 profile: standard
 created: "2026-12-15T07:07:13Z"
-updated: "2026-12-15T07:09:14Z"
+updated: "2026-12-15T10:30:47Z"
+closed: "2026-12-15T10:30:47Z"
 created_by: claude-code
+workers:
+  - claude-code
+branch: claude/cool-babbage-t5yojt
+base: 8892a7e1b6c7aba5098ce84def04ed0bdaafc8bb
+paths:
+  - CHANGELOG.md
+  - docs/runbook-deploy.md
+  - package-lock.json
+  - package.json
+  - src/components/dashboards/calc-editor-model.ts
+  - src/components/dashboards/calc-editor.tsx
+  - src/components/widgets/chart-widget.tsx
+  - tests/components/calc-cond-model.test.ts
+  - tests/e2e/calc-widgets.spec.ts
+review:
+  passes:
+    - "n": 1
+      by: claude-reviewer-subagent
+      at: "2026-12-15T10:24:22Z"
+      findings: 1
+      tree: 44317560898cd927bd213bb61380e7823d7a2e7617eb3af3f236bac0b258e5fd
+    - "n": 2
+      by: claude-reviewer-subagent
+      at: "2026-12-15T10:24:51Z"
+      findings: 0
+      tree: 44317560898cd927bd213bb61380e7823d7a2e7617eb3af3f236bac0b258e5fd
+evidence:
+  check:
+    cmd: npm run check
+    exit_code: 0
+    duration_ms: 367320
+    summary: |-
+      …g":"kuota pengguna tidak terbaca"}
+
+       Test Files  260 passed | 3 skipped (263)
+            Tests  3442 passed | 29 skipped (3471)
+         Start at  10:26:45
+         Duration  233.56s (tests 88%, import 10%, transform 2%)
+
+          Isolate  263 workers spawned · ~117ms startup each (spawn + environment, per file)
+                   at least ~10.13s faster with isolate: false — reuses workers across files instead of one per file
+
+
+      > data-dashboard@1.25.2 audit
+      > npm audit --audit-level=high --omit=dev && npm audit --audit-level=critical
+
+      found 0 vulnerabilities
+      # npm audit report
+
+      glob  <=14.0.5
+      Severity: moderate
+      Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces - https://github.com/advisories/GHSA-c6wh-w8c3-cv3g
+      fix available via `npm audit fix --force`
+      Will install exceljs@1.7.0, which is a breaking change
+      node_modules/glob
+        archiver-utils  >=0.2.0
+        Depends on vulnerable versions of glob
+        node_modules/archiver-utils
+        node_modules/zip-stream/node_modules/archiver-utils
+          archiver  0.20.0 - 7.0.1
+          Depends on vulnerable versions of archiver-utils
+          Depends on vulnerable versions of zip-stream
+          node_modules/archiver
+            exceljs  >=0.3.1
+            Depends on vulnerable versions of archiver
+            Depends on vulnerable versions of unzipper
+            node_modules/exceljs
+          zip-stream  0.8.0 - 6.0.1
+          Depends on vulnerable versions of archiver-utils
+          node_modules/zip-stream
+        rimraf  2.3.0 - 3.0.2 || 4.2.0 - 6.1.3
+        Depends on vulnerable versions of glob
+        node_modules/rimraf
+
+      unzipper  <=0.12.4
+      Severity: high
+      unzipper: Zip Slip Arbitrary File Write via Sibling-Prefix Path Validation Bypass - https://github.com/advisories/GHSA-2756-j7rr-9464
+      fix available via `npm audit fix --force`
+      Will install exceljs@1.7.0, which is a breaking change
+      node_modules/unzipper
+
+      7 vulnerabilities (5 moderate, 2 high)
+
+      To address issues that do not require attention, run:
+        npm audit fix
+
+      To address all issues (including breaking changes), run:
+        npm audit fix --force
+    at: "2026-12-15T10:30:40Z"
+    tree: 44317560898cd927bd213bb61380e7823d7a2e7617eb3af3f236bac0b258e5fd
+  commits:
+    - 5598f10
+    - 70b220b
+    - 853a274
+    - 86c802c
+    - "8872e22"
+    - 8892a7e
+    - ac2c899
+    - b6e7043
+    - d703522
+    - f3b8dba
+  acceptance:
+    total: 3
+    done: 3
 ---
 
 ## Objective
 (describe the outcome in one paragraph)
 
 ## Acceptance criteria
+- [x] Given chip ukuran diubah, when mode ubah dimulai, then fokus ke isian Ukuran dan mode diumumkan pembaca layar
+- [x] Given syarat tersimpan yang tidak bisa diketik ulang persis (detik, angka sangat kecil/besar, tanggal saja di kolom tanggal-waktu), when chip diubah tanpa menyentuh isian lalu Simpan, then nilai syarat tidak berubah
+- [x] Given kolom hasil ukuran grafik tidak ada di jawaban, when Lihat baris data dibuka, then catatan syarat ukuran tetap tampil (label dari field terhitung)
 
 ## Risk
 (Required for strict profile. Impact:, Security (STRIDE):, Rollback:, Validation:)
@@ -19,3 +127,12 @@ created_by: claude-code
 ## Notes
 - 2026-12-15T07:08:48Z Juga temuan Low review T-9ahg putaran 2: condDraftOf angka < 1e-20 tampil 0 dan > CALC_CONST_MAX (lewat API) tidak bisa disimpan tanpa ketik ulang; catatan drill tidak tampil bila kolom hasil ukuran grafik tidak ada (server tetap menyaring).
 - 2026-12-15T07:09:14Z Low review T-9ahg r3: nilai waktu tersimpan berdetik (API) jadi HH:MM setelah ubah; nilai tanggal saja di kolom tanggal-waktu tampil kosong saat ubah.
+- 2026-12-15T10:30:46Z AC3 (catatan drill saat kolom hasil tidak ada) diverifikasi lewat kode + typecheck, tanpa tes otomatis.
+
+## Evidence
+<!-- Generated by aitk close. -->
+- Check: `npm run check` → exit 0 at 2026-12-15T10:30:40Z (367320 ms)
+- Acceptance criteria: 3/3 satisfied
+- Commits: 5598f10, 70b220b, 853a274, 86c802c, 8872e22, 8892a7e, ac2c899, b6e7043, d703522, f3b8dba
+- Review pass 1 by claude-reviewer-subagent: 1 findings
+- Review pass 2 by claude-reviewer-subagent: 0 findings

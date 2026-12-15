@@ -130,6 +130,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sah di versi lama. Sheet tambahan tidak digabung bila ada sheet yang butuh pemetaan kolom (diabaikan seperti v1.18);
   nilai kolom yang tidak lolos vonis di sheet gabungan → unggahan gagal dengan alasannya.
 
+## [1.25.2] - 2026-12-15
+
+### Fixed
+
+- **widgets:** mode **Ubah ukuran/syarat** memindahkan fokus ke isian **Ukuran** dan diumumkan pembaca layar ("Mengubah bagian N: …"), bukan langsung ke tombol Simpan (T-0t2t)
+- **widgets:** syarat tersimpan yang tidak bisa diketik ulang persis (waktu berdetik, angka sangat kecil/di atas batas isian, tanggal saja di kolom tanggal-waktu) tidak berubah saat chip diubah tanpa menyentuh isiannya (T-0t2t)
+- **widgets:** catatan syarat ukuran di dialog **Lihat baris data** tetap tampil walau kolom hasil ukuran tidak ada di jawaban (T-0t2t)
+
+### Notes
+
+- **v1.25.2 (T-0t2t):** tanpa migrasi, tanpa perubahan panduan (runbook-deploy §52).
+
 ## [1.25.1] - 2026-12-15
 
 ### Added

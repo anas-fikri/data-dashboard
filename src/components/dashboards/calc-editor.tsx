@@ -258,7 +258,9 @@ export function CalcEditor({
   // Token yang bisa difokus dengan Tab (roving tabindex); panah kiri/kanan memindahkannya.
   const [active, setActive] = useState(-1);
   const chips = useRef<(HTMLButtonElement | null)[]>([]);
-  const focusAfter = useRef<number | "measure" | null>(null);
+  const focusAfter = useRef<number | "measure" | "builder" | null>(null);
+  // Isian Ukuran: tujuan fokus saat chip mulai diubah (T-0t2t), bukan langsung tombol Simpan.
+  const builder = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const measureButton = useRef<HTMLButtonElement>(null);
 
@@ -267,7 +269,12 @@ export function CalcEditor({
     if (f === null) return;
     focusAfter.current = null;
     if (f === "measure") measureButton.current?.focus();
-    else chips.current[f]?.focus();
+    else if (f === "builder") {
+      (
+        builder.current?.querySelector<HTMLElement>("[data-testid=calc-agg]") ??
+        measureButton.current
+      )?.focus();
+    } else chips.current[f]?.focus();
   });
   // Editor terbuka: fokus ke judulnya (konteks untuk pembaca layar), seperti panel pengaturan.
   useEffect(() => heading.current?.focus(), []);
@@ -341,7 +348,7 @@ export function CalcEditor({
     setConds((tok.where ?? []).map((w) => keyed(condDraftOf(w, columns))));
     setCondError(null);
     setEditing(i);
-    focusAfter.current = "measure";
+    focusAfter.current = "builder";
   };
   function stopEditing() {
     setEditing(null);
@@ -541,7 +548,17 @@ export function CalcEditor({
           </Button>
         </div>
 
-        <div className="grid min-w-0 grid-cols-1 gap-2 rounded-md bg-muted/50 p-2">
+        <div ref={builder} className="grid min-w-0 grid-cols-1 gap-2 rounded-md bg-muted/50 p-2">
+          {/* Mode ubah chip (T-0t2t): diumumkan pembaca layar dan tampak sebagai judul kecil isian. */}
+          <p
+            aria-live="polite"
+            className={editing !== null ? "text-xs font-medium text-primary" : "sr-only"}
+            data-testid="calc-edit-status"
+          >
+            {editing !== null && tokens[editing]
+              ? `Mengubah bagian ${editing + 1}: ${tokenText(tokens[editing]!, leafName)}. Ubah ukuran atau syaratnya, lalu tekan Simpan.`
+              : ""}
+          </p>
           <Choice
             label="Ukuran"
             testId="calc-agg"

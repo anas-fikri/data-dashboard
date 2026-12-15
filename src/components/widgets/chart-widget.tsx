@@ -773,8 +773,8 @@ export function ChartWidget({
             dimensionLabel={dim.label}
             blankOf={agg === "count_blank" ? measure?.label : undefined}
             condOf={
-              condDrill && measure
-                ? { label: measure.label, mixed: condDrill === "mixed" }
+              condDrill && isCalcValue(spec.measure)
+                ? { label: measure?.label ?? spec.measure.label, mixed: condDrill === "mixed" }
                 : undefined
             }
             target={drillAt}
