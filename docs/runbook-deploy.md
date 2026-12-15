@@ -1538,3 +1538,15 @@ bash deploy/server-release.sh 1.24.1
 
 (Arsip `main` masih lama setelah merge → `ARCHIVE=` per SHA seperti §33.) Bila v1.23.x belum terpasang: `--full`.
 Rollback ke v1.24.0 aman.
+
+## 49. Rilis v1.24.2 (tanpa migrasi)
+
+Masukan CCO (T-msdx): kartu Angka tidak lagi menampilkan label ukuran di bawah judul (terbaca dobel); nama ukuran tetap
+di tooltip angka dan untuk pembaca layar. Dependensi dev diperbarui (advisori audit). Seed panduan tidak perlu.
+
+```bash
+cd /data/docker-data/data-dashboard
+bash deploy/server-release.sh 1.24.2
+```
+
+(Arsip `main` masih lama setelah merge → `ARCHIVE=` per SHA seperti §33.) Rollback ke v1.24.1 aman.

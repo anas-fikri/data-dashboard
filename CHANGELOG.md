@@ -130,6 +130,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sah di versi lama. Sheet tambahan tidak digabung bila ada sheet yang butuh pemetaan kolom (diabaikan seperti v1.18);
   nilai kolom yang tidak lolos vonis di sheet gabungan → unggahan gagal dengan alasannya.
 
+## [1.24.2] - 2026-12-15
+
+### Fixed
+
+- **widgets:** kartu Angka tidak menampilkan label ukuran dobel dengan judul — nama ukuran di tooltip angka dan untuk pembaca layar; judul tampil diteruskan ke widget (masukan CCO, T-msdx) (cf5a9ed, 35e4116)
+
+### Security
+
+- **deps (dev):** cross-spawn 7.1.2 dan dependensi dev minor (npm audit fix), minimatch 11.0.10 (override); pengecualian osv beralasan untuk glob/unzipper yang hanya dibawa exceljs di e2e (T-msdx)
+
 ## [1.24.1] - 2026-11-17
 
 ### Fixed

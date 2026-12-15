@@ -23,8 +23,9 @@ import type { WidgetData } from "./widget-query";
  * setelah diukur (kartu pendek dengan catatan/judul dua baris). Bentuk yang tampil dipilih di kpi-fit: lengkap,
  * ringkas, "Rp" pindah ke label, huruf kecil, lalu dua baris — tidak pernah potongan berelipsis. Nilai
  * lengkap selalu di title dan untuk pembaca layar (review desain T-011). Total/jumlah atas nol baris = 0
- * seperti SUM Excel; kolom ukuran yang kosong di versi data ini (T-014) = "(kosong)". Label ukuran
- * disembunyikan bila sama dengan judul widget.
+ * seperti SUM Excel; kolom ukuran yang kosong di versi data ini (T-014) = "(kosong)". Label ukuran tidak
+ * ditampilkan di dalam kartu (judul kartu sudah menamainya, masukan CCO): label beda dari judul tetap untuk
+ * pembaca layar dan di tooltip angka.
  */
 let ctx: CanvasRenderingContext2D | null | undefined;
 
@@ -133,7 +134,9 @@ export function KpiView({
     textWidth,
     // Tinggi kotak hanya membatasi bila kartu tidak tumbuh mengikuti isinya (tumpukan ponsel tumbuh).
     fixedHeight && size ? (row) => kpiHeightPx(size.height, row, rootPx(), extraRem) : undefined,
-    !sameAsTitle,
+    // Label ukuran tidak ditampilkan di dalam kartu (masukan pengguna: judul kartu sudah menamainya, jadi
+    // terbaca dobel) — barisnya hanya ada bila satuan "Rp" pindah ke sana; label tetap untuk pembaca layar.
+    false,
     0.875 * rootPx(),
   );
 
@@ -149,13 +152,12 @@ export function KpiView({
             "flex min-w-0 gap-1 text-sm text-muted-foreground",
             !shown.label && "sr-only",
           )}
-          title={sameAsTitle ? undefined : label}
         >
-          {sameAsTitle ? null : <span className="truncate">{label}</span>}
+          {sameAsTitle ? null : <span className="sr-only">{label}</span>}
           {/* Satuan yang dipindah dari angka; pembaca layar mendengarnya di nilai lengkap. */}
           {shown.unit ? (
             <span className="shrink-0" aria-hidden>
-              {sameAsTitle ? shown.unit : `(${shown.unit})`}
+              {shown.unit}
             </span>
           ) : null}
         </p>
@@ -177,7 +179,8 @@ export function KpiView({
         // Sudah diukur: ukuran dari lebar DAN tinggi kotak (kelas clamp hanya lebar, untuk render awal).
         style={shown.px === null ? undefined : { fontSize: shown.px }}
         data-testid="kpi-value"
-        title={full}
+        // Nama ukuran tidak tampil di kartu: tooltip angka tetap menyebutnya bila beda dari judul.
+        title={sameAsTitle || !label ? full : `${label}: ${full}`}
       >
         {shown.text === full ? (
           full

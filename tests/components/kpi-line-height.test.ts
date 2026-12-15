@@ -28,3 +28,13 @@ describe("T-w764: tinggi baris angka KPI", () => {
     expect(list.some((c) => c.startsWith("text-["))).toBe(true);
   });
 });
+
+describe("Masukan CCO: label ukuran tidak ditampilkan dobel di dalam kartu Angka", () => {
+  it("label beda dari judul hanya untuk pembaca layar (sr-only), tidak terlihat", () => {
+    const out = html(19_049_604_041);
+    expect(out).toContain("Total Omzet");
+    // Label ada di dalam elemen sr-only; tidak ada teks label yang terlihat.
+    expect(out).toMatch(/<span class="sr-only">Total Omzet<\/span>/);
+    expect(out).not.toMatch(/<span class="truncate">Total Omzet<\/span>/);
+  });
+});

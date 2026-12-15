@@ -205,7 +205,8 @@ export const WidgetCard = forwardRef<HTMLDivElement, Props>(function WidgetCard(
           widgetId={widget.id}
           widgetVersion={widget.version}
           config={config}
-          title={widget.title}
+          // Judul yang tampil (termasuk judul turunan): label sama dengan judul tidak dibacakan dua kali.
+          title={widget.title || widget.autoTitle || ""}
           editing={editing}
           resizable={handle}
           // Grid (tinggi tetap, juga 768–1023 px yang tidak bisa diseret — review T-031 INT-1); tumpukan
