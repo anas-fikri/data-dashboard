@@ -6,7 +6,7 @@ profile: standard
 tags:
   - widgets
 created: "2026-12-15T05:46:34Z"
-updated: "2026-12-15T07:07:08Z"
+updated: "2026-12-15T07:08:48Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -19,6 +19,11 @@ review:
       at: "2026-12-15T07:07:08Z"
       findings: 4
       tree: 630da085f2596d2abdd033c1a3ab64d7c05e591c557405db7589cea7f70458b1
+    - "n": 2
+      by: claude-reviewer-subagent
+      at: "2026-12-15T07:08:48Z"
+      findings: 3
+      tree: 551a0f14164ab07bd3fe6d6a02056a0bafbdb9fb5d1fef7a142168fd0984202c
 evidence:
   check:
     cmd: npm run check

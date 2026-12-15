@@ -136,7 +136,8 @@ describe("teks dan token", () => {
 
 describe("ubah syarat chip (T-9ahg)", () => {
   const cols = [...COLS, c(6, "Waktu", "timestamp")];
-  const roundTrip = (w: Parameters<typeof condDraftOf>[0]) => condFromDraft(condDraftOf(w), cols);
+  const roundTrip = (w: Parameters<typeof condDraftOf>[0]) =>
+    condFromDraft(condDraftOf(w, cols), cols);
   it("syarat tersimpan → draf → syarat yang sama (angka desimal tidak jadi ribuan)", () => {
     for (const w of [
       { column: 3, op: "gte", value: 1.125 },
@@ -153,8 +154,11 @@ describe("ubah syarat chip (T-9ahg)", () => {
     }
   });
   it("waktu tersimpan berdetik/berspasi dimuat sebagai YYYY-MM-DDTHH:MM", () => {
-    expect(condDraftOf({ column: 6, op: "eq", value: "2026-01-05 10:30:15" }).text).toBe(
+    expect(condDraftOf({ column: 6, op: "eq", value: "2026-01-05 10:30:15" }, cols).text).toBe(
       "2026-01-05T10:30",
     );
+    // Kolom teks berawalan tanggal-waktu tidak dipotong.
+    const teks = { column: 2, op: "eq", value: "2024-05-01 08:00 shift pagi" } as const;
+    expect(roundTrip(teks)).toEqual({ ok: true, cond: teks });
   });
 });

@@ -338,7 +338,7 @@ export function CalcEditor({
     const tok = tokens[i];
     if (tok?.t !== "measure") return;
     setLeaf({ agg: tok.agg, ...(tok.column !== undefined ? { column: tok.column } : {}) });
-    setConds((tok.where ?? []).map((w) => keyed(condDraftOf(w))));
+    setConds((tok.where ?? []).map((w) => keyed(condDraftOf(w, columns))));
     setCondError(null);
     setEditing(i);
     focusAfter.current = "measure";
