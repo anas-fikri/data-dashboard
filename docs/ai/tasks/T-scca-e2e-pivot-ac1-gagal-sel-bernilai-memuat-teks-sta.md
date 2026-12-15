@@ -4,7 +4,7 @@ title: 'e2e pivot AC1 gagal: sel bernilai memuat teks status '', Baik'''
 status: in_review
 profile: standard
 created: "2026-12-15T12:38:52Z"
-updated: "2026-12-15T15:07:03Z"
+updated: "2026-12-15T15:11:21Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -20,45 +20,67 @@ review:
 evidence:
   check:
     cmd: npm run check
-    exit_code: 1
-    duration_ms: 223139
+    exit_code: 0
+    duration_ms: 250520
     summary: |-
-      …t found: DATABASE_URL.\n  -->  schema.prisma:9\n   | \n 8 |   provider = \"postgresql\"\n 9 |   url      = env(\"DATABASE_URL\")\n   | \n\nValidation Error Count: 1","msg":"kuota pengguna tidak terbaca"}
-      {"level":40,"time":1797347209683,"service":"data-dashboard","userId":"slow","err":"timeout","msg":"storage per akun gagal dihitung"}
-      {"level":40,"time":1797347209685,"service":"data-dashboard","userId":"slow","err":"timeout","msg":"storage per akun gagal dihitung"}
-      {"level":40,"time":1797347209685,"service":"data-dashboard","userId":"slow","err":"timeout","msg":"storage per akun gagal dihitung"}
-      ⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+      …:"storage per akun gagal dihitung"}
 
-      Vitest caught 1 unhandled error during the test run.
-      This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+       Test Files  260 passed | 3 skipped (263)
+            Tests  3444 passed | 29 skipped (3473)
+         Start at  15:08:25
+         Duration  174.22s (tests 82%, import 15%, transform 3%)
 
-      ⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯
-      Error: [vitest-pool]: Worker forks emitted error.
-       ❯ EventEmitter.onTaskError node_modules/vitest/dist/chunks/index.DpLw24bj.js:11532:21
-       ❯ EventEmitter.emit node:events:519:28
-       ❯ ChildProcess.emitUnexpectedExit node_modules/vitest/dist/chunks/index.DpLw24bj.js:11007:22
-       ❯ ChildProcess.emit node:events:519:28
-       ❯ ChildProcess._handle.onexit node:internal/child_process:293:12
-
-      Caused by: Error: Worker exited unexpectedly with signal SIGKILL during started state while running test file /home/user/data-dashboard/tests/features/ingest/parallel.test.ts
-       ❯ ChildProcess.emitUnexpectedExit node_modules/vitest/dist/chunks/index.DpLw24bj.js:11005:33
-       ❯ ChildProcess.emit node:events:519:28
-       ❯ ChildProcess._handle.onexit node:internal/child_process:293:12
-
-      ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+          Isolate  263 workers spawned · ~111ms startup each (spawn + environment, per file)
+                   at least ~9.61s faster with isolate: false — reuses workers across files instead of one per file
 
 
-       Test Files  259 passed | 3 skipped (263)
-            Tests  3436 passed | 29 skipped (3473)
-           Errors  1 error
-         Start at  15:04:33
-         Duration  149.34s (tests 80%, import 16%, transform 3%)
+      > data-dashboard@1.25.3 audit
+      > npm audit --audit-level=high --omit=dev && npm audit --audit-level=critical
 
-          Isolate  263 workers spawned · ~109ms startup each (spawn + environment, per file)
-                   at least ~9.49s faster with isolate: false — reuses workers across files instead of one per file
-    at: "2026-12-15T15:07:03Z"
+      found 0 vulnerabilities
+      # npm audit report
+
+      glob  <=14.0.5
+      Severity: moderate
+      Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces - https://github.com/advisories/GHSA-c6wh-w8c3-cv3g
+      fix available via `npm audit fix --force`
+      Will install exceljs@1.7.0, which is a breaking change
+      node_modules/glob
+        archiver-utils  >=0.2.0
+        Depends on vulnerable versions of glob
+        node_modules/archiver-utils
+        node_modules/zip-stream/node_modules/archiver-utils
+          archiver  0.20.0 - 7.0.1
+          Depends on vulnerable versions of archiver-utils
+          Depends on vulnerable versions of zip-stream
+          node_modules/archiver
+            exceljs  >=0.3.1
+            Depends on vulnerable versions of archiver
+            Depends on vulnerable versions of unzipper
+            node_modules/exceljs
+          zip-stream  0.8.0 - 6.0.1
+          Depends on vulnerable versions of archiver-utils
+          node_modules/zip-stream
+        rimraf  2.3.0 - 3.0.2 || 4.2.0 - 6.1.3
+        Depends on vulnerable versions of glob
+        node_modules/rimraf
+
+      unzipper  <=0.12.4
+      Severity: high
+      unzipper: Zip Slip Arbitrary File Write via Sibling-Prefix Path Validation Bypass - https://github.com/advisories/GHSA-2756-j7rr-9464
+      fix available via `npm audit fix --force`
+      Will install exceljs@1.7.0, which is a breaking change
+      node_modules/unzipper
+
+      7 vulnerabilities (5 moderate, 2 high)
+
+      To address issues that do not require attention, run:
+        npm audit fix
+
+      To address all issues (including breaking changes), run:
+        npm audit fix --force
+    at: "2026-12-15T15:11:21Z"
     tree: 6e6610fc4ac7013ecb1f7d4e1c425bcb40851c075bc80487cb556acfda712b82
-  check_failures: 1
 ---
 
 ## Objective
