@@ -157,7 +157,13 @@ test.describe("widget pivot (T-tcjp)", () => {
     // Urut nilai terbesar: Customer 24 di atas.
     const first = table.locator("tbody tr").first();
     await expect(first.locator("th")).toHaveText("Customer 24");
-    await expect(first.locator("td")).toHaveText(["4.810", "4.812", "4.814", "14.436"]);
+    // Sel bernilai bisa membawa label status pembaca layar (", Baik" dsb., sr-only) — angka tetap di depan.
+    await expect(first.locator("td")).toHaveText([
+      /^4\.810(, [^,]+)?$/,
+      /^4\.812(, [^,]+)?$/,
+      /^4\.814(, [^,]+)?$/,
+      /^14\.436(, [^,]+)?$/,
+    ]);
     await expect(table.locator("tfoot td").last()).toHaveText("180.864");
 
     // Rincian per Layanan: baris kelompok berisi subtotal di atas rinciannya.
@@ -556,20 +562,20 @@ test.describe("widget pivot (T-tcjp)", () => {
       .getByTestId("widget")
       .filter({ has: owner.getByRole("heading", { name: "Total kiriman" }) })
       .getByTestId("kpi-value");
-    await expect(kpi).toHaveAttribute("title", "180.864");
+    await expect(kpi).toHaveAttribute("title", "Total Ongkir: 180.864");
     const label = card(owner)
       .getByTestId("crossfilter-item")
       .filter({ hasText: /^Customer 24$/ });
     await label.click();
     await expect(label).toHaveAttribute("aria-pressed", "true");
-    await expect(kpi).toHaveAttribute("title", "14.436");
+    await expect(kpi).toHaveAttribute("title", "Total Ongkir: 14.436");
     // Pivot sumber tidak menyaring dirinya sendiri.
     await expect(total(owner)).toHaveText(/^Rp\s?180\.864$/);
     const chip = owner.getByTestId("cross-filter-chip");
     await expect(chip).toContainText("Customer 24");
     if (SHOTS) await owner.screenshot({ path: join(SHOTS, "pivot-cross-1440.png") });
     await owner.getByTestId("cross-filter-clear").click();
-    await expect(kpi).toHaveAttribute("title", "180.864");
+    await expect(kpi).toHaveAttribute("title", "Total Ongkir: 180.864");
     await expect(chip).toHaveCount(0);
   });
   test("T-067: Tampilkan sebagai — % dari total kolom dan total berjalan dari panel, kembali ke nilai biasa", async () => {
@@ -601,9 +607,9 @@ test.describe("widget pivot (T-tcjp)", () => {
     );
     await expect(leaf.locator("th")).toHaveText("Udara");
     await expect(leaf.locator("td")).toHaveText([
-      /^Rp\s?2\.410$/,
-      /^Rp\s?4\.821$/,
-      /^Rp\s?7\.233$/,
+      /^Rp\s?2\.410(, [^,]+)?$/,
+      /^Rp\s?4\.821(, [^,]+)?$/,
+      /^Rp\s?7\.233(, [^,]+)?$/,
       "–tidak ada data",
     ]);
     await expect(group.locator("td").first()).toHaveText("–tidak ada data");

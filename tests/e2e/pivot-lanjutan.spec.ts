@@ -139,7 +139,14 @@ async function screenTable(table: Locator) {
     trs.map((tr) => ({
       kind: (tr as HTMLElement).dataset.kind ?? "",
       labels: [...tr.querySelectorAll("th")].map((th) => th.textContent!.trim()),
-      cells: [...tr.querySelectorAll("td")].map((td) => td.textContent!.trim()),
+      // Label status pembaca layar (", Baik" dsb., sr-only) bukan bagian angka yang tampil.
+      cells: [...tr.querySelectorAll("td")].map((td) => {
+        const c = td.cloneNode(true) as HTMLElement;
+        c.querySelectorAll(".sr-only").forEach((e) => {
+          if (e.textContent!.startsWith(",")) e.remove();
+        });
+        return c.textContent!.trim();
+      }),
     })),
   );
 }
@@ -204,7 +211,10 @@ function compareExport(
     const f = body[i]!;
     const label = s.labels.join(" › ");
     // Label baris terdalam/Subtotal/Total ada di salah satu kolom label berkas.
-    expect(f.slice(0, levels).join("|"), `label baris ${i}`).toContain(s.labels.at(-1)!);
+    expect(f.slice(0, levels).join("|"), `label baris ${i}`).toContain(
+      // Sisa Top N berlabel ekspor di berkas (T-tpw2); di layar tetap "(Lainnya)".
+      s.labels.at(-1) === "(Lainnya)" ? "(Lainnya · sisa di luar N teratas)" : s.labels.at(-1)!,
+    );
     const nums = f.slice(levels);
     expect(nums, `jumlah sel baris ${label}`).toHaveLength(s.cells.length);
     s.cells.forEach((text, j) => {
@@ -571,8 +581,8 @@ test.describe("pivot lanjutan lintas fitur (T-075)", () => {
     const xlsx = await parseXlsx(await download(page, "Pivot kota", "xlsx"));
     expect(xlsx[0]!.slice(0, 4)).toEqual(["Wilayah", "Layanan", "Kota", "Kurir"]);
     compareExport(shown, xlsx, 4);
-    // "(Lainnya)" ikut di berkas (label ekspor T-tpw2).
-    expect(csv.some((r) => r.includes("(Lainnya)"))).toBe(true);
+    // Sisa Top N ikut di berkas dengan label ekspor (T-tpw2).
+    expect(csv.some((r) => r.includes("(Lainnya · sisa di luar N teratas)"))).toBe(true);
   });
 
   test("viewer melihat nilai yang sama tanpa akses definisi", async ({ browser }) => {
@@ -627,7 +637,9 @@ test.describe("pivot lanjutan lintas fitur (T-075)", () => {
       await expect(printed.getByTestId("kpi-value")).toHaveText(rupiah(B));
       const pivots = printed.getByTestId("widget-pivot");
       await expect(pivots).toHaveCount(3);
-      await expect(pivots.first().locator("tbody th[data-other]").first()).toHaveText("(Lainnya)");
+      await expect(pivots.first().locator("tbody th[data-other]").first()).toHaveText(
+        "(Lainnya · sisa di luar N teratas)",
+      );
       // Potongan baris/kolom halaman dijelaskan di catatan (bukan terpotong diam-diam).
       await expect(page.getByTestId("print-pivot-note").first()).toContainText("dari 32 baris");
       // T-7ykh: kartu kecil pivot 4 tingkat — baris data tercetak, atau catatan menyarankan memperbesar

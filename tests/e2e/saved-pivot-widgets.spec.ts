@@ -210,13 +210,19 @@ test.describe("UI pivot tersimpan (T-074)", () => {
     const widgetTable = card(page, "Pivot terikat").getByRole("table");
     await expect(widgetTable.getByRole("row", { name: /^Total\b/ })).toContainText("3.500");
     const rowsOf = (table: Locator) =>
-      table
-        .getByRole("row")
-        .evaluateAll((rows) =>
-          rows.map((r) =>
-            Array.from(r.querySelectorAll("th, td"), (c) => (c.textContent ?? "").trim()).slice(1),
-          ),
-        );
+      table.getByRole("row").evaluateAll((rows) =>
+        rows.map((r) =>
+          Array.from(r.querySelectorAll("th, td"), (c) => {
+            // Label status pembaca layar (", Baik" dsb.) ikut warna status dashboard; pratinjau
+            // pivot tersimpan tidak terikat dashboard, jadi dibandingkan angkanya saja.
+            const x = c.cloneNode(true) as HTMLElement;
+            x.querySelectorAll(".sr-only").forEach((e) => {
+              if ((e.textContent ?? "").startsWith(",")) e.remove();
+            });
+            return (x.textContent ?? "").trim();
+          }).slice(1),
+        ),
+      );
     // Kolom nilai per baris (tanpa sel label/pojok yang di kartu bisa berisi menu saring).
     const widgetRows = await rowsOf(widgetTable);
 
