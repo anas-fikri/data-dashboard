@@ -1590,3 +1590,14 @@ bash deploy/server-release.sh 1.25.2
 ```
 
 Belum deploy v1.25.1? Langsung v1.25.2, lalu seed panduan 16/18 seperti §51. Rollback ke v1.25.1 aman.
+
+## 53. Rilis v1.25.3 (tanpa migrasi)
+
+T-tpw2: kelompok sisa Top N di ekspor CSV/XLSX dan PDF berlabel "(Lainnya · sisa di luar N teratas)". Tanpa migrasi.
+
+```bash
+cd /data/docker-data/data-dashboard
+bash deploy/server-release.sh 1.25.3
+```
+
+Lalu seed panduan 16/18 seperti §51. Rollback ke v1.25.2 aman (label ekspor kembali "(Lainnya)").

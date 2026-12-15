@@ -812,12 +812,14 @@ test.describe("widget pivot (T-tcjp)", () => {
       card(owner).locator("tbody th[data-other]").first().getByRole("button"),
     ).toHaveCount(0);
 
-    // Ekspor CSV: label sama, angka sisa.
+    // Ekspor CSV: sisa Top N berlabel ekspor (T-tpw2), angka sisa.
     const lines = await exportCsv(owner, "pivot-topn.csv");
-    expect(lines).toContain('"Surabaya","(Lainnya)",11270,11284,11298,33852');
+    expect(lines).toContain(
+      '"Surabaya","(Lainnya · sisa di luar N teratas)",11270,11284,11298,33852',
+    );
     expect(lines.at(-1)).toBe('"Total",,60240,60288,60336,180864');
 
-    // Halaman cetak (jalur PDF): "(Lainnya)" dengan label yang sama.
+    // Halaman cetak (jalur PDF): sisa Top N berlabel ekspor (T-tpw2).
     const { token, exportId } = JSON.parse(
       execFileSync("node", ["scripts/dev-render-token.mjs", "mint", OWNER, d]).toString(),
     ) as { token: string; exportId: string };
@@ -833,7 +835,9 @@ test.describe("widget pivot (T-tcjp)", () => {
         timeout: 120_000,
       });
       const printed = page.getByTestId("print-widget").getByTestId("widget-pivot");
-      await expect(printed.locator("tbody th[data-other]").first()).toHaveText("(Lainnya)");
+      await expect(printed.locator("tbody th[data-other]").first()).toHaveText(
+        "(Lainnya · sisa di luar N teratas)",
+      );
       if (SHOTS) await page.screenshot({ path: join(SHOTS, "pivot-topn-print.png") });
     } finally {
       await ctx.close();

@@ -21,6 +21,7 @@ import type { PivotData } from "@/features/query/pivot";
 import { columnNames, keepColumns, pivotTable } from "@/features/widgets/pivot-table";
 import {
   MISSING_COLUMN,
+  PIVOT_OTHER_EXPORT_LABEL,
   PIVOT_OTHER_LABEL,
   TOP_N_AXIS_TEXT,
   parseWidgetConfig,
@@ -538,6 +539,8 @@ describe("T-071: Top N per kelompok + (Lainnya) di panel, tabel, dan PDF", () =>
     const print = renderToStaticMarkup(
       createElement(PivotTableMarkup, { model: m, format: fmt, variant: "print" }),
     );
-    expect(print).toContain(PIVOT_OTHER_LABEL);
+    // T-tpw2: di PDF label sisa Top N tertulis lengkap, kategori data "(Lainnya)" tetap apa adanya.
+    expect(print).toContain(PIVOT_OTHER_EXPORT_LABEL);
+    expect(print).not.toContain(`>${PIVOT_OTHER_LABEL}<`);
   });
 });

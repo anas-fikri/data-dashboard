@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { pivotGrid, writePivotCsv } from "@/features/exports/pivot";
 import type { PivotData } from "@/features/query/pivot";
 import { pivotTable } from "@/features/widgets/pivot-table";
+import { PIVOT_OTHER_EXPORT_LABEL } from "@/features/widgets/spec";
 import { parseCsv } from "./fixtures";
 
 /* T-9bc2: grid ekspor pivot — kolom label per kolom baris, subtotal, Total, catatan batas, CSV aman. */
@@ -102,5 +103,42 @@ describe("pivotGrid", () => {
     expect(text).toContain(`"'=Alfa","Subtotal",12,12`);
     expect(text).toContain(`"Total",,12,12`);
     expect(parseCsv(text.slice(1))[0]).toEqual(["Customer", "Layanan", "Jan 2026", "Total No."]);
+  });
+
+  it("T-tpw2: sisa Top N (kelompok dan rincian) berlabel beda dari kategori data bernama (Lainnya)", async () => {
+    const g = pivotGrid(
+      pivotTable(
+        two({
+          rows: [
+            { labels: ["=Alfa", "(Lainnya)"], group: 0 },
+            { labels: ["=Alfa", null], group: 0, other: 2 },
+            { labels: [null, "Darat"], group: 1, other: 1 },
+          ],
+          groups: ["=Alfa", null],
+          cells: [[[5]], [[7]], [[1]]],
+          subtotals: [[[12]], [[1]]],
+          rowTotals: [[5], [7], [1]],
+          subtotalTotals: [[12], [1]],
+        }),
+      ),
+      ["Customer", "Layanan"],
+    );
+    const labels = g.rows.map((r) => r.slice(0, 2));
+    expect(labels).toContainEqual(["=Alfa", "(Lainnya)"]);
+    expect(labels).toContainEqual(["=Alfa", PIVOT_OTHER_EXPORT_LABEL]);
+    expect(labels).toContainEqual([PIVOT_OTHER_EXPORT_LABEL, "Darat"]);
+    const out = join(dir, "other.csv");
+    await writePivotCsv(out, g);
+    expect(readFileSync(out, "utf8")).toContain(`"${PIVOT_OTHER_EXPORT_LABEL}"`);
+  });
+
+  it("T-tpw2: tanpa Top N isi grid tidak berubah (regresi)", () => {
+    const g = pivotGrid(pivotTable(two()), ["Customer", "Layanan"]);
+    expect(g.rows.flat()).not.toContain(PIVOT_OTHER_EXPORT_LABEL);
+    expect(g.rows.slice(0, 3)).toEqual([
+      ["=Alfa", "Subtotal", 12, 12],
+      ["=Alfa", "Darat", 5, 5],
+      ["=Alfa", "Laut", 7, 7],
+    ]);
   });
 });

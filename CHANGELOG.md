@@ -130,6 +130,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sah di versi lama. Sheet tambahan tidak digabung bila ada sheet yang butuh pemetaan kolom (diabaikan seperti v1.18);
   nilai kolom yang tidak lolos vonis di sheet gabungan → unggahan gagal dengan alasannya.
 
+## [1.25.3] - 2026-12-15
+
+### Fixed
+
+- **pivot:** di unduhan CSV/Excel dan cetak PDF, kelompok sisa Top N tertulis **(Lainnya · sisa di luar N teratas)** agar tidak tertukar dengan kategori data bernama "(Lainnya)"; tampilan layar tetap (T-tpw2)
+
+### Notes
+
+- **v1.25.3 (T-tpw2):** tanpa migrasi; panduan 16/18 berubah satu kalimat (runbook-deploy §53).
+
 ## [1.25.2] - 2026-12-15
 
 ### Fixed

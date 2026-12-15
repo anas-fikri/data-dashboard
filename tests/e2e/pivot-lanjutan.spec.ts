@@ -571,7 +571,7 @@ test.describe("pivot lanjutan lintas fitur (T-075)", () => {
     const xlsx = await parseXlsx(await download(page, "Pivot kota", "xlsx"));
     expect(xlsx[0]!.slice(0, 4)).toEqual(["Wilayah", "Layanan", "Kota", "Kurir"]);
     compareExport(shown, xlsx, 4);
-    // "(Lainnya)" ikut di berkas dengan label yang sama.
+    // "(Lainnya)" ikut di berkas (label ekspor T-tpw2).
     expect(csv.some((r) => r.includes("(Lainnya)"))).toBe(true);
   });
 
