@@ -79,6 +79,19 @@ export function calcLeaves<C>(e: CalcExpr<C>): CalcLeaf<C>[] {
   return e.args.flatMap((a) => calcLeaves(a));
 }
 
+/**
+ * Syarat yang ikut menyaring "Lihat baris data" (T-9ahg): null = tidak ada daun bersyarat; { where } =
+ * semua daun ukuran bersyarat sama (baris yang dibuka = baris yang dihitung); "mixed" = syarat tiap
+ * bagian rumus berbeda / sebagian tanpa syarat (mis. Pendapatan [Wilayah = B] ÷ Pendapatan), jadi
+ * tidak ada satu himpunan baris yang mewakili nilai itu — dialog memberi catatan.
+ */
+export function calcDrillWhere<C>(e: CalcExpr<C>): { where: CalcCond<C>[] } | "mixed" | null {
+  const leaves = calcLeaves(e);
+  const keys = leaves.map((l) => JSON.stringify(l.where ?? []));
+  if (keys.every((k) => k === "[]")) return null;
+  return keys.every((k) => k === keys[0]) ? { where: leaves[0]!.where! } : "mixed";
+}
+
 /** Pohon yang sama dengan rujukan kolom daun dipetakan (remap versi, posisi → nama). */
 export function mapCalcColumns<A, B>(e: CalcExpr<A>, f: (c: A) => B): CalcExpr<B> {
   if (isCalcLeaf(e)) {

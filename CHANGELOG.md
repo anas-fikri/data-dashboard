@@ -130,6 +130,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sah di versi lama. Sheet tambahan tidak digabung bila ada sheet yang butuh pemetaan kolom (diabaikan seperti v1.18);
   nilai kolom yang tidak lolos vonis di sheet gabungan → unggahan gagal dengan alasannya.
 
+## [1.25.1] - 2026-12-15
+
+### Added
+
+- **widgets:** bagian rumus berukuran bersyarat bisa diubah di tempat — **Ubah ukuran/syarat** (atau Enter pada chip) memuat ukuran + syaratnya kembali ke penyusun; **Simpan** mengganti chip tanpa mengubah urutan rumus (T-9ahg)
+
+### Fixed
+
+- **widgets:** **Lihat baris data** pada grafik berukuran bersyarat kini hanya membuka baris yang memenuhi syarat ukuran (SQL sama dengan `FILTER (WHERE …)` ukuran, termasuk "bukan" + sel kosong dan tanggal-waktu per menit); syarat yang berbeda antarbagian rumus → catatan di dialog (T-9ahg)
+- **widgets:** baris syarat di penyusun rumus memakai kunci stabil — menghapus syarat tengah tidak memindahkan isian ke baris lain (T-9ahg)
+
+### Notes
+
+- **v1.25.1 (T-9ahg):** tanpa migrasi; artikel panduan 16 dan 18 berubah (runbook-deploy §51).
+
 ## [1.25.0] - 2026-12-15
 
 ### Added

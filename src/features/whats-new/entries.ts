@@ -19,6 +19,7 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     items: [
       "Hitung bersyarat seperti COUNTIF/SUMIF Excel: di field terhitung, setiap ukuran bisa diberi syarat (mis. hanya Status = Delivered), sampai 3 syarat sekaligus. Contoh % terkirim = Jumlah baris [Status = Delivered] ÷ Jumlah baris.",
       "Kartu Angka tidak lagi menampilkan nama ukuran dobel di bawah judul.",
+      "Lihat baris data pada grafik berukuran bersyarat kini hanya menampilkan baris yang memenuhi syaratnya, dan syarat di bagian rumus bisa diubah tanpa menyusun ulang (Ubah ukuran/syarat).",
     ],
   },
   {

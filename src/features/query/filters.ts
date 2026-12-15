@@ -12,6 +12,7 @@
 import { z } from "zod";
 import type { ColumnSchema, ColumnType } from "@/features/ingest/infer";
 import { normName } from "@/features/widgets/remap";
+import type { CalcCondOp } from "@/features/widgets/calc";
 import { GRAINS } from "@/features/widgets/spec";
 import { isCalendarDate } from "./spec";
 
@@ -209,6 +210,11 @@ export type DashClause = ClauseBase &
   (
     | { op: "in" | "not_in"; values: DashValue[] }
     | { op: "range"; gte?: Bound; lte?: Bound; lt?: Bound }
+    /**
+     * Syarat ukuran bersyarat (T-9ahg) pada klik-tembus: dibangun server dari config widget, bukan dari
+     * filter dashboard/URL; SQL-nya sama dengan FILTER (WHERE …) ukuran itu (sql.ts condExpr).
+     */
+    | { op: "cond"; cond: CalcCondOp; value?: string | number | boolean }
   );
 
 const NUMERIC: ColumnType[] = ["integer", "decimal", "duration"];

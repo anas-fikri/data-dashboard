@@ -342,6 +342,86 @@ test.describe("field terhitung (T-069)", () => {
     await expect(panel.getByTestId("calc-token").first()).toContainText("[Wilayah = “wilayah b”]");
   });
 
+  test("T-9ahg: Lihat baris data ikut syarat ukuran (campuran → catatan); syarat chip bisa diubah", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const TITLE = "Laba bersyarat";
+    await apiLogin(page, OWNER);
+    await page.goto(`/dashboards/${dashboardId}?mode=edit`);
+    const panel = await addWidget(page, TITLE, "Batang");
+    await panel.getByRole("button", { name: "Pakai field terhitung" }).click();
+    let editor = panel.getByTestId("calc-editor");
+    await editor.getByTestId("calc-label").fill("Laba B");
+    await choose(editor, "Ukuran", "Total");
+    await choose(editor, "dari kolom", /^Pendapatan ·/);
+    await editor.getByTestId("calc-add-cond").click();
+    await choose(editor, "Kolom syarat 1", /^Wilayah ·/);
+    await editor.getByLabel("Nilai syarat 1", { exact: true }).fill("wilayah b");
+    await editor.getByTestId("calc-add-measure").click();
+    await opButton(editor, "−").click();
+    await addMeasure(editor, "Biaya");
+    await editor.getByTestId("calc-save").click();
+    await saved(panel);
+    const patch = page.waitForResponse(
+      (r) => r.request().method() === "PATCH" && /\/widgets\/[a-z0-9]+$/.test(r.url()),
+    );
+    await panel.getByTestId("widget-drill-switch").click();
+    expect((await patch).ok()).toBe(true);
+    await saved(panel);
+
+    const openDrill = async (wilayah: string) => {
+      await page.goto(`/dashboards/${dashboardId}`);
+      const bar = card(page, TITLE);
+      await bar.getByTestId("widget-data-toggle").click();
+      await bar.locator(`[data-testid=crossfilter-item][data-value="${wilayah}"]`).click();
+      // Tanpa filter silang (dashboard tanpa kolom filter) klik langsung membuka dialog.
+      const dlg = page.getByTestId("drill-dialog");
+      const open = bar.getByTestId("drill-open");
+      await expect(dlg.or(open)).toBeVisible();
+      if (!(await dlg.isVisible())) await open.click();
+      await expect(dlg).toBeVisible();
+      return dlg;
+    };
+    // Syarat hanya di Pendapatan (Biaya tanpa syarat): tidak ada satu himpunan baris → catatan.
+    let dialog = await openDrill("Wilayah A");
+    await expect(dialog.getByTestId("drill-cond-note")).toContainText("berbeda di tiap bagian");
+    await expect(dialog.getByTestId("widget-table").locator("tbody tr")).toHaveCount(1);
+
+    // Ubah chip Biaya: syarat sama dengan Pendapatan → baris disaring syarat itu.
+    await page.goto(`/dashboards/${dashboardId}?mode=edit`);
+    const p2 = await openSettings(page, TITLE);
+    await p2.getByRole("button", { name: "Ubah rumus Laba B" }).click();
+    editor = p2.getByTestId("calc-editor");
+    const tokens = editor.getByTestId("calc-token");
+    await tokens.first().focus();
+    await page.keyboard.press("Enter");
+    // Ukuran + syarat chip dimuat untuk diubah; Batal mengembalikan tanpa perubahan.
+    await expect(editor.getByLabel("Nilai syarat 1", { exact: true })).toHaveValue("wilayah b");
+    await expect(editor.getByTestId("calc-add-measure")).toContainText("Simpan Total Pendapatan");
+    await editor.getByTestId("calc-edit-cancel").click();
+    await expect(tokens.first()).toBeFocused();
+    await expect(editor.getByTestId("calc-cond")).toHaveCount(0);
+    await tokens.last().focus();
+    await editor.getByTestId("calc-edit-measure").click();
+    await editor.getByTestId("calc-add-cond").click();
+    await choose(editor, "Kolom syarat 1", /^Wilayah ·/);
+    await editor.getByLabel("Nilai syarat 1", { exact: true }).fill("wilayah b");
+    await editor.getByTestId("calc-add-measure").click();
+    await expect(tokens).toHaveCount(3);
+    await expect(tokens.last()).toBeFocused();
+    await expect(tokens.last()).toContainText("Total Biaya [Wilayah = “wilayah b”]");
+    await editor.getByTestId("calc-save").click();
+    await saved(p2);
+
+    dialog = await openDrill("Wilayah A");
+    await expect(dialog).toContainText("yang memenuhi syarat ukuran “Laba B”");
+    await expect(dialog.getByTestId("drill-cond-note")).toHaveCount(0);
+    await expect(dialog).toContainText("Tidak ada baris");
+    dialog = await openDrill("Wilayah B");
+    await expect(dialog.getByTestId("widget-table").locator("tbody tr")).toHaveCount(1);
+  });
+
   test("AC5: viewer melihat nilai yang sama dan tidak bisa membuka editor ekspresi", async ({
     page,
   }) => {

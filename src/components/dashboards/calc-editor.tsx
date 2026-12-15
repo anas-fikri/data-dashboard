@@ -35,6 +35,7 @@ import {
   condColumns,
   condDraftForColumn,
   condFromDraft,
+  condDraftOf,
   condOpsFor,
   newCondDraft,
   type CondDraft,
@@ -62,6 +63,9 @@ import { aggChoiceOf, type SourceColumn } from "./widget-config-model";
 const TOUCH = "h-(--control-h-lg) md:h-(--control-h)";
 const OPS: CalcBinOp[] = ["add", "sub", "mul", "div"];
 const PREVIEW_DELAY_MS = 400;
+
+/** Draf syarat dengan kunci baris stabil (T-9ahg). */
+type KeyedCond = CondDraft & { key: number };
 
 type Props = {
   /** Lingkup query pratinjau (dashboard atau dataset, T-074). */
@@ -240,8 +244,13 @@ export function CalcEditor({
   const [tokens, setTokens] = useState<CalcToken[]>(() => (value ? calcTokens(value.expr) : []));
   const [format, setFormat] = useState<NumberFormat | undefined>(value?.format);
   const [leaf, setLeaf] = useState(() => defaultCalcLeaf(columns));
-  // Syarat ukuran berikutnya (T-ddvg, COUNTIFS/SUMIFS); dikosongkan setelah ukuran ditambahkan.
-  const [conds, setConds] = useState<CondDraft[]>([]);
+  // Syarat ukuran berikutnya (T-ddvg, COUNTIFS/SUMIFS); dikosongkan setelah ukuran ditambahkan. Kunci
+  // baris stabil (T-9ahg): menghapus syarat tengah tidak memindahkan isian/fokus ke baris lain.
+  const [conds, setConds] = useState<KeyedCond[]>([]);
+  const condKey = useRef(0);
+  const keyed = (d: CondDraft): KeyedCond => ({ ...d, key: ++condKey.current });
+  // Ukuran di rumus yang sedang diubah (T-9ahg): indeks tokennya; null = menambah ukuran baru.
+  const [editing, setEditing] = useState<number | null>(null);
   const [condError, setCondError] = useState<string | null>(null);
   const addCond = useRef<HTMLButtonElement>(null);
   const [constText, setConstText] = useState("");
@@ -290,6 +299,7 @@ export function CalcEditor({
     setActive(tokens.length);
   };
   const removeAt = (i: number, forward = false) => {
+    if (editing !== null) stopEditing();
     const next = tokens.filter((_, j) => j !== i);
     setTokens(next);
     const target = next.length ? Math.min(forward ? i : Math.max(i - 1, 0), next.length - 1) : -1;
@@ -311,9 +321,34 @@ export function CalcEditor({
       return;
     }
     setCondError(null);
-    insert({ t: "measure", ...nextLeaf });
     setConds([]);
+    if (editing !== null && tokens[editing]?.t === "measure") {
+      // Ganti ukuran di tempatnya (urutan rumus tetap), lalu fokus kembali ke chip itu.
+      const at = editing;
+      setTokens((t) => t.map((x, j) => (j === at ? { t: "measure", ...nextLeaf } : x)));
+      setEditing(null);
+      setActive(at);
+      focusAfter.current = at;
+      return;
+    }
+    insert({ t: "measure", ...nextLeaf });
   };
+  /** Muat ukuran chip ke isian Ukuran + syaratnya untuk diubah (T-9ahg). */
+  const startEditing = (i: number) => {
+    const tok = tokens[i];
+    if (tok?.t !== "measure") return;
+    setLeaf({ agg: tok.agg, ...(tok.column !== undefined ? { column: tok.column } : {}) });
+    setConds((tok.where ?? []).map((w) => keyed(condDraftOf(w))));
+    setCondError(null);
+    setEditing(i);
+    focusAfter.current = "measure";
+  };
+  function stopEditing() {
+    setEditing(null);
+    setConds([]);
+    setCondError(null);
+    setLeaf(defaultCalcLeaf(columns));
+  }
   const addConst = () => {
     const n = parseConstText(constText);
     if (n === null) {
@@ -397,7 +432,8 @@ export function CalcEditor({
                     }}
                     type="button"
                     tabIndex={i === shownActive ? 0 : -1}
-                    aria-label={`${tok.t === "op" ? OP_NAME[tok.op] : text}, bagian ${i + 1} dari ${tokens.length}${wrong ? ", perlu diperbaiki" : ""}`}
+                    aria-label={`${tok.t === "op" ? OP_NAME[tok.op] : text}, bagian ${i + 1} dari ${tokens.length}${wrong ? ", perlu diperbaiki" : ""}${editing === i ? ", sedang diubah" : ""}`}
+                    aria-current={editing === i ? "true" : undefined}
                     data-invalid={wrong || undefined}
                     aria-describedby={wrong ? errorId : undefined}
                     className={[
@@ -407,6 +443,7 @@ export function CalcEditor({
                         ? "border-primary/40 bg-primary/10 text-foreground"
                         : "bg-muted font-mono",
                       wrong ? "border-destructive ring-1 ring-destructive" : "",
+                      editing === i ? "ring-2 ring-primary" : "",
                     ].join(" ")}
                     onFocus={() => setActive(i)}
                     onKeyDown={(e) => {
@@ -421,6 +458,9 @@ export function CalcEditor({
                         );
                         setActive(j);
                         chips.current[j]?.focus();
+                      } else if (e.key === "Enter" && tok.t === "measure") {
+                        e.preventDefault();
+                        startEditing(i);
                       } else if (e.key === "Home" || e.key === "End") {
                         e.preventDefault();
                         const j = e.key === "Home" ? 0 : tokens.length - 1;
@@ -449,6 +489,21 @@ export function CalcEditor({
         >
           {formulaError && tokens.length ? formulaError.message : ""}
         </p>
+        {editing === null && tokens[shownActive]?.t === "measure" ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={`${TOUCH} w-full min-w-0 justify-start`}
+            leadingIcon={<IconPencil aria-hidden />}
+            onClick={() => startEditing(shownActive)}
+            data-testid="calc-edit-measure"
+          >
+            <span className="min-w-0 truncate">
+              Ubah ukuran/syarat “{tokenText(tokens[shownActive]!, leafName)}”
+            </span>
+          </Button>
+        ) : null}
       </div>
 
       <fieldset className="flex min-w-0 flex-col gap-2">
@@ -511,7 +566,7 @@ export function CalcEditor({
           >
             {conds.map((d, i) => (
               <CondRow
-                key={i}
+                key={d.key}
                 index={i}
                 errorId={
                   condError && condResults.findIndex((r) => !r.ok) === i
@@ -522,7 +577,7 @@ export function CalcEditor({
                 columns={columns}
                 onChange={(next) => {
                   setCondError(null);
-                  setConds((all) => all.map((x, j) => (j === i ? next : x)));
+                  setConds((all) => all.map((x, j) => (j === i ? { ...next, key: x.key } : x)));
                 }}
                 onRemove={() => {
                   setCondError(null);
@@ -542,7 +597,7 @@ export function CalcEditor({
                 leadingIcon={<IconFilter aria-hidden />}
                 onClick={() => {
                   const d = newCondDraft(columns);
-                  if (d) setConds((all) => [...all, d]);
+                  if (d) setConds((all) => [...all, keyed(d)]);
                 }}
                 data-testid="calc-add-cond"
               >
@@ -569,8 +624,26 @@ export function CalcEditor({
             onClick={addMeasure}
             data-testid="calc-add-measure"
           >
-            <span className="min-w-0 truncate">Tambah {leafName(nextLeaf)}</span>
+            <span className="min-w-0 truncate">
+              {editing !== null ? "Simpan" : "Tambah"} {leafName(nextLeaf)}
+            </span>
           </Button>
+          {editing !== null ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className={`${TOUCH} w-full`}
+              onClick={() => {
+                const at = editing;
+                stopEditing();
+                setActive(at);
+                focusAfter.current = at;
+              }}
+              data-testid="calc-edit-cancel"
+            >
+              Batal ubah ukuran
+            </Button>
+          ) : null}
         </div>
 
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-2">

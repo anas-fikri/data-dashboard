@@ -24,7 +24,7 @@ import {
   type WidgetConfig,
   blankCountColumns,
 } from "@/features/widgets/spec";
-import { mapCalcColumns } from "@/features/widgets/calc";
+import { calcDrillWhere, mapCalcColumns } from "@/features/widgets/calc";
 import { isPercentShowAs, showAsTitle, shown } from "@/features/widgets/show-as";
 import { crossFilterFor } from "@/components/dashboards/filters/filter-text";
 import {
@@ -546,6 +546,37 @@ export function drillBlankClause(
   if (!c || c.hidden || c.absent) return null;
   const f = dashFilterSchema.safeParse({ column: c.name, op: "in", values: [null] });
   return f.success ? columnClause(f.data, c, now) : null;
+}
+
+/**
+ * Klik-tembus ukuran bersyarat (T-9ahg): syarat field terhitung (COUNTIF/SUMIF) ikut menyaring baris
+ * yang dibuka bila semua bagian rumus memakai syarat yang sama — jumlah baris di dialog = baris yang
+ * dihitung. "mixed" = syarat tiap bagian berbeda (dialog memberi catatan, baris tidak disaring syarat);
+ * null = ukuran tanpa syarat. Rencana grafik sudah lolos widgetPlan, jadi kolom/operator/nilai sah.
+ */
+export function drillCondClauses(
+  config: WidgetConfig,
+  schema: ColumnSchema[],
+): DashClause[] | "mixed" | null {
+  if (!isChart(config)) return null;
+  const m = config.spec.measure;
+  if (!isCalcValue(m)) return null;
+  const w = calcDrillWhere(m.expr);
+  if (w === null || w === "mixed") return w;
+  const out: DashClause[] = [];
+  for (const cond of w.where) {
+    const c = schema.find((x) => x.pos === cond.column);
+    if (!c || c.hidden) return "mixed";
+    out.push({
+      col: `c${c.pos}`,
+      type: c.type,
+      float: c.float === true,
+      op: "cond",
+      cond: cond.op,
+      ...(cond.value === undefined ? {} : { value: cond.value }),
+    });
+  }
+  return out;
 }
 
 /**

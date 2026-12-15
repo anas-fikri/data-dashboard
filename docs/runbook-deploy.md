@@ -1564,3 +1564,17 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml run --rm worker n
 
 (Arsip `main` masih lama setelah merge → `ARCHIVE=` per SHA seperti §33.) Rollback ke v1.24.2: widget berukuran bersyarat
 tampil "Pengaturan widget tidak valid" sampai roll-forward; hapus syaratnya dulu bila rollback akan lama.
+
+## 51. Rilis v1.25.1 (tanpa migrasi)
+
+T-9ahg: **Lihat baris data** ikut syarat ukuran bersyarat + ubah syarat chip di penyusun rumus. Tanpa migrasi; artikel
+panduan 16 dan 18 berubah → seed panduan setelah deploy.
+
+```bash
+cd /data/docker-data/data-dashboard
+bash deploy/server-release.sh 1.25.1
+docker compose --env-file .env.prod -f docker-compose.prod.yml run --rm worker node_modules/.bin/tsx --conditions=react-server scripts/seed-guides.ts --update --only perhitungan-seperti-pivottable,editor-perhitungan-pivot
+```
+
+Belum deploy v1.25.0? Langsung v1.25.1 (mencakup v1.25.0). Rollback ke v1.25.0 aman (konfigurasi widget tidak berubah;
+hanya baris dialog Lihat baris data kembali tidak disaring syarat).
