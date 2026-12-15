@@ -23,8 +23,9 @@ import type { WidgetData } from "./widget-query";
  * setelah diukur (kartu pendek dengan catatan/judul dua baris). Bentuk yang tampil dipilih di kpi-fit: lengkap,
  * ringkas, "Rp" pindah ke label, huruf kecil, lalu dua baris — tidak pernah potongan berelipsis. Nilai
  * lengkap selalu di title dan untuk pembaca layar (review desain T-011). Total/jumlah atas nol baris = 0
- * seperti SUM Excel; kolom ukuran yang kosong di versi data ini (T-014) = "(kosong)". Label ukuran
- * disembunyikan bila sama dengan judul widget.
+ * seperti SUM Excel; kolom ukuran yang kosong di versi data ini (T-014) = "(kosong)". Label ukuran tidak
+ * ditampilkan di dalam kartu (judul kartu sudah menamainya, masukan CCO): label beda dari judul tetap untuk
+ * pembaca layar dan di tooltip angka.
  */
 let ctx: CanvasRenderingContext2D | null | undefined;
 
@@ -178,7 +179,8 @@ export function KpiView({
         // Sudah diukur: ukuran dari lebar DAN tinggi kotak (kelas clamp hanya lebar, untuk render awal).
         style={shown.px === null ? undefined : { fontSize: shown.px }}
         data-testid="kpi-value"
-        title={full}
+        // Nama ukuran tidak tampil di kartu: tooltip angka tetap menyebutnya bila beda dari judul.
+        title={sameAsTitle || !label ? full : `${label}: ${full}`}
       >
         {shown.text === full ? (
           full

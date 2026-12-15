@@ -1,15 +1,22 @@
 ---
 id: T-msdx
 title: 'Widget Angka: label ukuran tidak ditampilkan lagi di dalam kartu (masukan CCO — dobel dengan judul)'
-status: in_progress
+status: in_review
 profile: standard
 created: "2026-12-15T01:16:34Z"
-updated: "2026-12-15T01:16:43Z"
+updated: "2026-12-15T01:18:54Z"
 created_by: claude-code
 workers:
   - claude-code
 branch: claude/cool-babbage-t5yojt
 base: f55097cfda435060354e060388476d27815ebdbb
+review:
+  passes:
+    - "n": 1
+      by: claude-reviewer-subagent
+      at: "2026-12-15T01:18:54Z"
+      findings: 2
+      tree: 233de362c849f8e5a4ee52ebbd9dab33916745a0d90be9a17152f9b7f92f81ad
 ---
 
 ## Objective
