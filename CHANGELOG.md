@@ -130,6 +130,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sah di versi lama. Sheet tambahan tidak digabung bila ada sheet yang butuh pemetaan kolom (diabaikan seperti v1.18);
   nilai kolom yang tidak lolos vonis di sheet gabungan → unggahan gagal dengan alasannya.
 
+## [1.25.0] - 2026-12-15
+
+### Added
+
+- **widgets:** ukuran bersyarat di field terhitung, seperti COUNTIF/SUMIF/COUNTIFS/SUMIFS Excel — setiap ukuran rumus bisa diberi maks. 3 syarat (dan): kolom, operator (sama dengan, bukan, lebih/kurang dari, minimal, maksimal, mengandung, kosong, terisi), nilai. Contoh: % terkirim = Jumlah baris [Status = Delivered] ÷ Jumlah baris (masukan CCO, T-ddvg)
+
+### Notes
+
+- **v1.25.0 (T-ddvg):** tanpa migrasi. Rollback ke v1.24.x membuat widget yang memakai ukuran bersyarat tampil "Pengaturan widget tidak valid" sampai roll-forward atau syaratnya dihapus (data di DB tetap; runbook-deploy §50).
+
 ## [1.24.2] - 2026-12-15
 
 ### Fixed
