@@ -4,7 +4,7 @@ import { CROSS_HINT_ID } from "@/components/dashboards/filters/cross-hint";
 import { formatCell } from "@/features/widgets/format";
 import { valueFormat } from "@/features/widgets/show-as";
 import type { PivotBodyRow, PivotPick, PivotTableModel } from "@/features/widgets/pivot-table";
-import type { NumberFormat } from "@/features/widgets/spec";
+import { PIVOT_OTHER_EXPORT_LABEL, type NumberFormat } from "@/features/widgets/spec";
 import {
   STATUS_LABEL,
   pivotStatus,
@@ -243,7 +243,13 @@ export function PivotTableMarkup({
       data-other={r.other ? "" : undefined}
     >
       <div className={labelBox}>
-        <PickLabel text={r.label} pick={r.pick} picker={picker} compact={screen && r.depth >= 2} />
+        <PickLabel
+          // Cetak/PDF (T-tpw2): label tertulis lengkap, karena miring saja mudah terlewat di kertas.
+          text={r.other && !screen ? PIVOT_OTHER_EXPORT_LABEL : r.label}
+          pick={r.pick}
+          picker={picker}
+          compact={screen && r.depth >= 2}
+        />
       </div>
     </th>
   );

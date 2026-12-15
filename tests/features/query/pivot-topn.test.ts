@@ -12,6 +12,7 @@ import { toJson } from "@/features/query/service";
 import { widgetPlan } from "@/features/query/widget";
 import { pivotTable } from "@/features/widgets/pivot-table";
 import {
+  PIVOT_OTHER_EXPORT_LABEL,
   PIVOT_OTHER_LABEL,
   TOP_N_AXIS_TEXT,
   parseWidgetConfig,
@@ -426,17 +427,17 @@ describe("AC 3: validasi sumbu dan label (Lainnya) berbeda dari data", () => {
   });
 });
 
-describe("AC 4: ekspor memuat (Lainnya) dengan label yang sama", () => {
+describe("AC 4: ekspor memuat sisa Top N dengan label ekspor (T-tpw2)", () => {
   it("grid CSV/XLSX", async () => {
     const p = await run(top5);
     const grid = pivotGrid(
       pivotTable(p),
       p.rowFields.map((f) => f.label),
     );
-    const row = grid.rows.find((r) => r[1] === PIVOT_OTHER_LABEL)!;
+    const row = grid.rows.find((r) => r[1] === PIVOT_OTHER_EXPORT_LABEL)!;
     expect(row.slice(0, 3).map((v) => (typeof v === "number" ? v : v))).toEqual([
       "Jawa",
-      PIVOT_OTHER_LABEL,
+      PIVOT_OTHER_EXPORT_LABEL,
       660,
     ]);
     expect(grid.rows.find((r) => r[1] === "Lainnya")!.slice(0, 3)).toEqual([

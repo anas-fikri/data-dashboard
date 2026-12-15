@@ -363,6 +363,11 @@ const dimKey = (d: { column: number; timeGrain?: string }) => `${d.column}:${d.t
 export const PIVOT_TOP_N_MAX = 50;
 /** Label kelompok sisa Top N (sistem, bukan data): berkurung agar beda dari kategori bernama "Lainnya". */
 export const PIVOT_OTHER_LABEL = "(Lainnya)";
+/**
+ * Label kelompok sisa Top N di ekspor CSV/XLSX dan PDF (T-tpw2): di sana tidak ada huruf miring/penanda
+ * layar, jadi kategori data yang kebetulan bernama "(Lainnya)" harus tetap bisa dibedakan pembaca.
+ */
+export const PIVOT_OTHER_EXPORT_LABEL = "(Lainnya · sisa di luar N teratas)";
 const pivotTopN = z
   .object({
     n: z.number().int().min(1).max(PIVOT_TOP_N_MAX),

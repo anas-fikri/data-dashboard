@@ -128,6 +128,7 @@ Di bawah setiap field baris ada pilihan **Tampilkan**: _Semua_, atau _3_, _5_, _
 Batasan:
 
 - **(Lainnya)** tidak bisa diklik untuk menyaring widget lain.
+- Di layar **(Lainnya)** tampil miring. Di unduhan CSV/Excel dan PDF tertulis **(Lainnya · sisa di luar N teratas)**, jadi tidak tertukar dengan kategori data yang kebetulan bernama "(Lainnya)".
 - N teratas tidak bisa dipakai pada baris terdalam bersama **Total berjalan** atau **Selisih** tanpa **Pisahkan per**, karena item "sebelumnya" ikut tergabung ke (Lainnya). Pesannya tampil di bawah pilihan **Tampilkan**; hapus N teratas, ganti cara tampil, atau tambahkan **Pisahkan per**.
 
 ## Yang belum bisa

@@ -16,7 +16,7 @@ import { toJson, type ResolvedWidget } from "@/features/query/service";
 import type { BuiltSql } from "@/features/query/sql";
 import { columnNames, pivotTable, type PivotTableModel } from "@/features/widgets/pivot-table";
 import { isPercentShowAs } from "@/features/widgets/show-as";
-import type { NumberFormat, ShowAs } from "@/features/widgets/spec";
+import { PIVOT_OTHER_EXPORT_LABEL, type NumberFormat, type ShowAs } from "@/features/widgets/spec";
 import { csvHeader, neutraliseCsv, quoteCsv } from "./csv";
 import { writeXlsx, type XlsxColumn, type XlsxKind } from "./xlsx";
 
@@ -65,11 +65,15 @@ export function pivotGrid(model: PivotTableModel, rowFields: readonly string[]):
   for (const r of model.rows) {
     if (r.kind === "group") {
       groups.length = r.depth;
-      groups.push(r.label);
+      groups.push(r.other ? PIVOT_OTHER_EXPORT_LABEL : r.label);
       // Tanpa subtotal baris kelompok tidak berisi angka: labelnya cukup di baris rinciannya.
       if (r.values.length) rows.push([...pad([...groups, "Subtotal"]), ...values(r.values)]);
     } else {
-      rows.push([...groups.slice(0, r.depth), r.label, ...values(r.values)]);
+      rows.push([
+        ...groups.slice(0, r.depth),
+        r.other ? PIVOT_OTHER_EXPORT_LABEL : r.label,
+        ...values(r.values),
+      ]);
     }
   }
   if (model.total) rows.push([...pad(["Total"]), ...values(model.total.values)]);
