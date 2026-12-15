@@ -108,7 +108,16 @@ export const calcLeafText = (l: CalcLeaf, columns: SourceColumn[]) => {
  * condFromDraft mengubahnya menjadi nilai bertipe (aturan sama dengan resolveCond server). Kolom durasi
  * tidak ditawarkan (nilai j:mm:dd belum punya isian).
  */
-export type CondDraft = { column: number; op: CalcCondOp; text: string };
+export type CondDraft = {
+  column: number;
+  op: CalcCondOp;
+  text: string;
+  /**
+   * Nilai tersimpan saat chip diubah (T-0t2t): selama kolom dan isian tidak disentuh, nilai ini dipakai apa
+   * adanya — nilai yang tidak bisa diketik ulang persis (detik, 1e-21, di atas batas isian) tidak berubah.
+   */
+  keep?: { column: number; text: string; value: string | number | boolean };
+};
 
 export const COND_OP_LABEL: Record<CalcCondOp, string> = {
   eq: "sama dengan",
@@ -181,6 +190,9 @@ export function condFromDraft(
   if (!c) return { ok: false, message: "Pilih kolom syarat." };
   if (!condOpsFor(c.type).includes(d.op)) return { ok: false, message: "Pilih operator syarat." };
   if (condNoValue(d.op)) return { ok: true, cond: { column: d.column, op: d.op } };
+  if (d.keep && d.keep.column === d.column && d.keep.text === d.text) {
+    return { ok: true, cond: { column: d.column, op: d.op, value: d.keep.value } };
+  }
   const text = d.text.trim();
   if (!text) return { ok: false, message: `Isi nilai syarat untuk “${c.name}”.` };
   let value: string | number | boolean | null;
@@ -256,10 +268,15 @@ export function condDraftOf(w: CalcCond, columns: SourceColumn[]): CondDraft {
       ? ""
       : typeof v === "number"
         ? v.toLocaleString("id-ID", { useGrouping: false, maximumFractionDigits: 20 })
-        : timestamp && typeof v === "string" && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(v)
-          ? v.slice(0, 16).replace(" ", "T")
+        : timestamp && typeof v === "string" && /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2})?/.test(v)
+          ? `${v}T00:00`.slice(0, 16).replace(" ", "T")
           : String(v);
-  return { column: w.column, op: w.op, text };
+  return {
+    column: w.column,
+    op: w.op,
+    text,
+    ...(v === undefined ? {} : { keep: { column: w.column, text, value: v } }),
+  };
 }
 
 /** Teks syarat: "Status = Delivered", "Berat ≥ 10", "Status kosong". */

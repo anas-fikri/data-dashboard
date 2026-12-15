@@ -1,17 +1,24 @@
 ---
 id: T-0t2t
 title: 'Penyusun rumus: fokus & pengumuman mode Ubah ukuran/syarat (temuan Low review T-9ahg)'
-status: todo
+status: in_progress
 profile: standard
 created: "2026-12-15T07:07:13Z"
-updated: "2026-12-15T07:09:14Z"
+updated: "2026-12-15T10:22:52Z"
 created_by: claude-code
+workers:
+  - claude-code
+branch: claude/cool-babbage-t5yojt
+base: 8892a7e1b6c7aba5098ce84def04ed0bdaafc8bb
 ---
 
 ## Objective
 (describe the outcome in one paragraph)
 
 ## Acceptance criteria
+- [ ] Given chip ukuran diubah, when mode ubah dimulai, then fokus ke isian Ukuran dan mode diumumkan pembaca layar
+- [ ] Given syarat tersimpan yang tidak bisa diketik ulang persis (detik, angka sangat kecil/besar, tanggal saja di kolom tanggal-waktu), when chip diubah tanpa menyentuh isian lalu Simpan, then nilai syarat tidak berubah
+- [ ] Given kolom hasil ukuran grafik tidak ada di jawaban, when Lihat baris data dibuka, then catatan syarat ukuran tetap tampil (label dari field terhitung)
 
 ## Risk
 (Required for strict profile. Impact:, Security (STRIDE):, Rollback:, Validation:)

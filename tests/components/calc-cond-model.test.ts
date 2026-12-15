@@ -162,3 +162,37 @@ describe("ubah syarat chip (T-9ahg)", () => {
     expect(roundTrip(teks)).toEqual({ ok: true, cond: teks });
   });
 });
+
+describe("nilai tersimpan saat chip diubah (T-0t2t)", () => {
+  const cols = [...COLS, c(6, "Waktu", "timestamp")];
+  it("isian tidak disentuh → nilai tersimpan dipakai apa adanya (detik, angka sangat kecil/besar, tanggal saja)", () => {
+    for (const w of [
+      { column: 6, op: "eq", value: "2026-01-05 10:30:15" },
+      { column: 6, op: "gte", value: "2026-01-05" },
+      { column: 3, op: "eq", value: 1e-21 },
+      { column: 3, op: "lt", value: 5e15 },
+    ] as const) {
+      expect(condFromDraft(condDraftOf(w, cols), cols), JSON.stringify(w)).toEqual({
+        ok: true,
+        cond: w,
+      });
+    }
+    // Tanggal saja di kolom tanggal-waktu tampil sebagai tengah malam di isian datetime-local.
+    expect(condDraftOf({ column: 6, op: "gte", value: "2026-01-05" }, cols).text).toBe(
+      "2026-01-05T00:00",
+    );
+  });
+  it("isian diubah, atau kolom diganti → nilai dibaca dari isian", () => {
+    const d = condDraftOf({ column: 3, op: "eq", value: 1e-21 }, cols);
+    expect(condFromDraft({ ...d, text: "2,5" }, cols)).toEqual({
+      ok: true,
+      cond: { column: 3, op: "eq", value: 2.5 },
+    });
+    const moved = condDraftForColumn(d, 2, cols);
+    expect(moved.keep).toBeUndefined();
+    expect(condFromDraft({ ...d, op: "gt" }, cols)).toEqual({
+      ok: true,
+      cond: { column: 3, op: "gt", value: 1e-21 },
+    });
+  });
+});
