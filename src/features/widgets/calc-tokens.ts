@@ -12,13 +12,14 @@ import {
   isCalcConst,
   isCalcLeaf,
   parseCalcExpr,
+  type CalcCond,
   type CalcExpr,
   type CalcLeaf,
 } from "./calc";
 
 export type CalcBinOp = "add" | "sub" | "mul" | "div";
 export type CalcToken =
-  | { t: "measure"; agg: Agg; column?: number }
+  | { t: "measure"; agg: Agg; column?: number; where?: CalcCond[] }
   | { t: "num"; value: number }
   | { t: "op"; op: CalcBinOp }
   | { t: "lparen" }
@@ -82,7 +83,10 @@ export function parseCalcTokens(tokens: CalcToken[]): TokenParse {
     if (!tok) return operandMissing();
     if (tok.t === "measure") {
       i++;
-      return tok.column === undefined ? { agg: tok.agg } : { agg: tok.agg, column: tok.column };
+      const leaf: CalcLeaf =
+        tok.column === undefined ? { agg: tok.agg } : { agg: tok.agg, column: tok.column };
+      if (tok.where?.length) leaf.where = tok.where;
+      return leaf;
     }
     if (tok.t === "num") {
       i++;
@@ -209,7 +213,7 @@ function balanceSums(e: CalcExpr): CalcExpr {
 export function calcTokens(e: CalcExpr): CalcToken[] {
   const go = (n: CalcExpr, parent: number, right: boolean): CalcToken[] => {
     if (isCalcLeaf(n)) {
-      return [n.column === undefined ? { t: "measure", agg: n.agg } : { t: "measure", ...n }];
+      return [{ t: "measure", ...n }];
     }
     if (isCalcConst(n)) return [{ t: "num", value: n.const }];
     if (n.op === "neg") return [{ t: "op", op: "sub" }, ...go(n.args[0], 3, false)];

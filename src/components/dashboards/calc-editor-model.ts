@@ -1,6 +1,17 @@
 import type { Agg } from "@/features/query/spec";
-import { calcLeaves, isAdditiveCalc, mapCalcColumns, type CalcLeaf } from "@/features/widgets/calc";
-import { parseCalcTokens, type CalcToken } from "@/features/widgets/calc-tokens";
+import {
+  CALC_COND_MAX,
+  CALC_COND_TEXT_MAX,
+  calcLeaves,
+  condNoValue,
+  isAdditiveCalc,
+  isCalendarDay,
+  mapCalcColumns,
+  type CalcCond,
+  type CalcCondOp,
+  type CalcLeaf,
+} from "@/features/widgets/calc";
+import { parseCalcTokens, parseConstText, type CalcToken } from "@/features/widgets/calc-tokens";
 import type { CalcValue, ChartType, NumberFormat, ShowAs } from "@/features/widgets/spec";
 import {
   AGG_LABEL,
@@ -63,6 +74,14 @@ export function calcLeafForChoice(
 
 /** Pesan untuk ukuran rumus yang tidak (lagi) bisa dipakai; undefined bila sah. */
 export function calcLeafProblem(leaf: CalcLeaf, columns: SourceColumn[]): string | undefined {
+  for (const w of leaf.where ?? []) {
+    const c = columns.find((x) => x.pos === w.column);
+    if (!c)
+      return "Kolom syarat ukuran ini tidak tersedia lagi — hapus bagian ini lalu buat ulang.";
+    if (!condOpsFor(c.type).includes(w.op)) {
+      return `Syarat “${condText(w, columns)}” tidak cocok dengan jenis kolom — hapus bagian ini lalu buat ulang.`;
+    }
+  }
   if (leaf.column === undefined) return undefined;
   const col = columns.find((c) => c.pos === leaf.column);
   if (!col)
@@ -73,8 +92,159 @@ export function calcLeafProblem(leaf: CalcLeaf, columns: SourceColumn[]): string
     : `${AGG_LABEL[leaf.agg]} hanya bisa dari kolom angka — “${col.name}” tidak cocok. Hapus bagian ini lalu pilih ukuran lain.`;
 }
 
-export const calcLeafText = (l: CalcLeaf, columns: SourceColumn[]) =>
-  measureText(l, (pos) => columns.find((c) => c.pos === pos)?.name ?? "kolom tidak tersedia");
+export const calcLeafText = (l: CalcLeaf, columns: SourceColumn[]) => {
+  const base = measureText(
+    l,
+    (pos) => columns.find((c) => c.pos === pos)?.name ?? "kolom tidak tersedia",
+  );
+  return l.where?.length
+    ? `${base} [${l.where.map((w) => condText(w, columns)).join(" dan ")}]`
+    : base;
+};
+
+/*
+ * Ukuran bersyarat (T-ddvg): syarat seperti COUNTIFS/SUMIFS. Draf menyimpan teks isian apa adanya;
+ * condFromDraft mengubahnya menjadi nilai bertipe (aturan sama dengan resolveCond server). Kolom durasi
+ * tidak ditawarkan (nilai j:mm:dd belum punya isian).
+ */
+export type CondDraft = { column: number; op: CalcCondOp; text: string };
+
+export const COND_OP_LABEL: Record<CalcCondOp, string> = {
+  eq: "sama dengan",
+  neq: "bukan",
+  gt: "lebih dari",
+  gte: "minimal",
+  lt: "kurang dari",
+  lte: "maksimal",
+  contains: "mengandung",
+  is_null: "kosong",
+  not_null: "terisi",
+};
+const COND_SYMBOL: Partial<Record<CalcCondOp, string>> = {
+  eq: "=",
+  neq: "≠",
+  gt: ">",
+  gte: "≥",
+  lt: "<",
+  lte: "≤",
+};
+
+/** Operator syarat yang cocok untuk jenis kolom. */
+export function condOpsFor(type: SourceColumn["type"]): CalcCondOp[] {
+  switch (type) {
+    case "text":
+      return ["eq", "neq", "contains", "is_null", "not_null"];
+    case "boolean":
+      return ["eq", "is_null", "not_null"];
+    case "duration":
+      return ["is_null", "not_null"];
+    default:
+      return ["eq", "neq", "gt", "gte", "lt", "lte", "is_null", "not_null"];
+  }
+}
+
+/** Kolom yang bisa diberi syarat (durasi tidak). */
+export const condColumns = (columns: SourceColumn[]) =>
+  columns.filter((c) => c.type !== "duration");
+
+/** Draf syarat baru: kolom teks pertama (biasanya Status/Cabang), selain itu kolom pertama. */
+export function newCondDraft(columns: SourceColumn[]): CondDraft | null {
+  const cols = condColumns(columns);
+  const c = cols.find((x) => x.type === "text") ?? cols[0];
+  return c
+    ? {
+        column: c.pos,
+        op: "eq",
+        text: c.type === "boolean" ? "true" : "",
+      }
+    : null;
+}
+
+/** Draf setelah kolom berganti: operator dipertahankan bila masih cocok, isian dikosongkan. */
+export function condDraftForColumn(d: CondDraft, pos: number, columns: SourceColumn[]): CondDraft {
+  const c = columns.find((x) => x.pos === pos);
+  const ops = c ? condOpsFor(c.type) : ["eq" as const];
+  return {
+    column: pos,
+    op: ops.includes(d.op) ? d.op : ops[0]!,
+    text: c?.type === "boolean" ? "true" : "",
+  };
+}
+
+/** Draf → syarat bertipe, atau pesan galat untuk isian. */
+export function condFromDraft(
+  d: CondDraft,
+  columns: SourceColumn[],
+): { ok: true; cond: CalcCond } | { ok: false; message: string } {
+  const c = columns.find((x) => x.pos === d.column);
+  if (!c) return { ok: false, message: "Pilih kolom syarat." };
+  if (!condOpsFor(c.type).includes(d.op)) return { ok: false, message: "Pilih operator syarat." };
+  if (condNoValue(d.op)) return { ok: true, cond: { column: d.column, op: d.op } };
+  const text = d.text.trim();
+  if (!text) return { ok: false, message: `Isi nilai syarat untuk “${c.name}”.` };
+  let value: string | number | boolean | null;
+  switch (c.type) {
+    case "text":
+      value = text.length <= CALC_COND_TEXT_MAX ? text : null;
+      break;
+    case "boolean":
+      value = text === "true" ? true : text === "false" ? false : null;
+      break;
+    case "date":
+      value = isCalendarDay(text) ? text : null;
+      break;
+    case "timestamp":
+      value =
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(text) && isCalendarDay(text.slice(0, 10))
+          ? text
+          : null;
+      break;
+    default:
+      value = parseConstText(text);
+  }
+  if (value === null) {
+    return {
+      ok: false,
+      message:
+        c.type === "text"
+          ? `Nilai syarat maksimal ${CALC_COND_TEXT_MAX} karakter.`
+          : c.type === "date" || c.type === "timestamp"
+            ? `Isi tanggal yang benar untuk “${c.name}”.`
+            : `Isi angka biasa untuk “${c.name}”, mis. 10 atau 2,5.`,
+    };
+  }
+  return { ok: true, cond: { column: d.column, op: d.op, value } };
+}
+
+/** Syarat tersimpan → draf (untuk diubah). */
+export function condDraftOf(w: CalcCond): CondDraft {
+  return { column: w.column, op: w.op, text: w.value === undefined ? "" : String(w.value) };
+}
+
+/** Teks syarat: "Status = Delivered", "Berat ≥ 10", "Status kosong". */
+export function condText(w: CalcCond, columns: SourceColumn[]): string {
+  const c = columns.find((x) => x.pos === w.column);
+  const name = c?.name ?? "kolom tidak tersedia";
+  if (condNoValue(w.op)) return `${name} ${COND_OP_LABEL[w.op]}`;
+  const v =
+    typeof w.value === "boolean"
+      ? w.value
+        ? "Ya"
+        : "Tidak"
+      : typeof w.value === "number"
+        ? w.value.toLocaleString("id-ID", { maximumFractionDigits: 6 })
+        : c?.type === "date" && typeof w.value === "string"
+          ? new Date(`${w.value}T00:00:00Z`).toLocaleDateString("id-ID", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+              timeZone: "UTC",
+            })
+          : `“${w.value}”`;
+  return w.op === "contains" ? `${name} mengandung ${v}` : `${name} ${COND_SYMBOL[w.op]} ${v}`;
+}
+
+export { CALC_COND_MAX };
 
 export type CalcCheck =
   | { ok: true; value: CalcValue }

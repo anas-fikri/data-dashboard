@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import {
+  calcLeafProblem,
+  calcLeafText,
+  checkCalc,
+  condDraftForColumn,
+  condFromDraft,
+  condOpsFor,
+  condText,
+  newCondDraft,
+} from "@/components/dashboards/calc-editor-model";
+import type { SourceColumn } from "@/components/dashboards/widget-config-model";
+import { calcTokens, parseCalcTokens } from "@/features/widgets/calc-tokens";
+
+/* T-ddvg: model editor ukuran bersyarat (draf → syarat bertipe, teks chip, token ↔ pohon). */
+const c = (pos: number, name: string, type: SourceColumn["type"]) =>
+  ({ pos, name, type }) as SourceColumn;
+const COLS = [
+  c(1, "Durasi", "duration"),
+  c(2, "Status", "text"),
+  c(3, "Berat", "decimal"),
+  c(4, "Tanggal", "date"),
+  c(5, "COD", "boolean"),
+];
+
+describe("draf syarat", () => {
+  it("draf baru memilih kolom teks pertama; durasi tidak ditawarkan", () => {
+    expect(newCondDraft(COLS)).toEqual({ column: 2, op: "eq", text: "" });
+    expect(newCondDraft([c(1, "Durasi", "duration")])).toBeNull();
+    expect(condOpsFor("text")).toContain("contains");
+    expect(condOpsFor("decimal")).toContain("gte");
+    expect(condOpsFor("boolean")).toEqual(["eq", "is_null", "not_null"]);
+  });
+
+  it("ganti kolom: operator dipertahankan bila cocok, isian dikosongkan", () => {
+    expect(condDraftForColumn({ column: 2, op: "contains", text: "x" }, 3, COLS)).toEqual({
+      column: 3,
+      op: "eq",
+      text: "",
+    });
+    expect(condDraftForColumn({ column: 3, op: "gt", text: "5" }, 4, COLS).op).toBe("gt");
+    expect(condDraftForColumn({ column: 2, op: "eq", text: "x" }, 5, COLS).text).toBe("true");
+  });
+
+  it("isian → nilai bertipe; isian salah memberi pesan", () => {
+    expect(condFromDraft({ column: 2, op: "eq", text: " Delivered " }, COLS)).toEqual({
+      ok: true,
+      cond: { column: 2, op: "eq", value: "Delivered" },
+    });
+    expect(condFromDraft({ column: 3, op: "gte", text: "2,5" }, COLS)).toMatchObject({
+      ok: true,
+      cond: { value: 2.5 },
+    });
+    expect(condFromDraft({ column: 5, op: "eq", text: "false" }, COLS)).toMatchObject({
+      cond: { value: false },
+    });
+    expect(condFromDraft({ column: 2, op: "is_null", text: "abaikan" }, COLS)).toEqual({
+      ok: true,
+      cond: { column: 2, op: "is_null" },
+    });
+    expect(condFromDraft({ column: 2, op: "eq", text: "  " }, COLS).ok).toBe(false);
+    expect(condFromDraft({ column: 3, op: "eq", text: "sepuluh" }, COLS).ok).toBe(false);
+    expect(condFromDraft({ column: 4, op: "eq", text: "2026-02-30" }, COLS).ok).toBe(false);
+    expect(condFromDraft({ column: 2, op: "gt", text: "a" }, COLS).ok).toBe(false);
+  });
+});
+
+describe("teks dan token", () => {
+  it("chip ukuran menampilkan syarat", () => {
+    const leaf = {
+      agg: "count" as const,
+      where: [
+        { column: 2, op: "eq" as const, value: "Delivered" },
+        { column: 3, op: "gt" as const, value: 10 },
+      ],
+    };
+    expect(calcLeafText(leaf, COLS)).toBe("Jumlah baris [Status = “Delivered” dan Berat > 10]");
+    expect(condText({ column: 2, op: "not_null" }, COLS)).toBe("Status terisi");
+    expect(condText({ column: 5, op: "eq", value: true }, COLS)).toBe("COD = Ya");
+  });
+
+  it("token ↔ pohon mempertahankan syarat; checkCalc menolak syarat kolom hilang", () => {
+    const expr = {
+      op: "div" as const,
+      args: [
+        { agg: "count" as const, where: [{ column: 2, op: "eq" as const, value: "Delivered" }] },
+        { agg: "count" as const },
+      ] as [never, never],
+    };
+    const tokens = calcTokens(expr);
+    const back = parseCalcTokens(tokens);
+    expect(back).toEqual({ ok: true, expr });
+    const ok = checkCalc({
+      label: "% terkirim",
+      tokens,
+      format: undefined,
+      showAs: undefined,
+      type: "kpi",
+      columns: COLS,
+    });
+    expect(ok.ok).toBe(true);
+    expect(calcLeafProblem({ agg: "count", where: [{ column: 99, op: "is_null" }] }, COLS)).toMatch(
+      /tidak tersedia/,
+    );
+    expect(
+      calcLeafProblem({ agg: "count", where: [{ column: 2, op: "gt", value: 1 }] }, COLS),
+    ).toMatch(/tidak cocok/);
+  });
+});
