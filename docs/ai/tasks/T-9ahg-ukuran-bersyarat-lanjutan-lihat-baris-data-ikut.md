@@ -6,7 +6,7 @@ profile: standard
 tags:
   - widgets
 created: "2026-12-15T05:46:34Z"
-updated: "2026-12-15T07:09:13Z"
+updated: "2026-12-15T07:12:02Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -33,17 +33,17 @@ evidence:
   check:
     cmd: npm run check
     exit_code: 0
-    duration_ms: 184207
+    duration_ms: 183992
     summary: |-
       …":"storage per akun gagal dihitung"}
 
        Test Files  260 passed | 3 skipped (263)
             Tests  3439 passed | 29 skipped (3468)
-         Start at  07:04:48
-         Duration  126.22s (tests 81%, import 16%, transform 3%)
+         Start at  07:09:56
+         Duration  124.85s (tests 83%, import 14%, transform 3%)
 
-          Isolate  263 workers spawned · ~92ms startup each (spawn + environment, per file)
-                   at least ~8.01s faster with isolate: false — reuses workers across files instead of one per file
+          Isolate  263 workers spawned · ~86ms startup each (spawn + environment, per file)
+                   at least ~7.45s faster with isolate: false — reuses workers across files instead of one per file
 
 
       > data-dashboard@1.25.1 audit
@@ -91,8 +91,8 @@ evidence:
 
       To address all issues (including breaking changes), run:
         npm audit fix --force
-    at: "2026-12-15T07:06:55Z"
-    tree: 630da085f2596d2abdd033c1a3ab64d7c05e591c557405db7589cea7f70458b1
+    at: "2026-12-15T07:12:02Z"
+    tree: 551a0f14164ab07bd3fe6d6a02056a0bafbdb9fb5d1fef7a142168fd0984202c
 ---
 
 ## Objective
