@@ -4,7 +4,7 @@ title: 'Penyusun rumus: fokus & pengumuman mode Ubah ukuran/syarat (temuan Low r
 status: in_review
 profile: standard
 created: "2026-12-15T07:07:13Z"
-updated: "2026-12-15T10:24:22Z"
+updated: "2026-12-15T10:24:51Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -16,6 +16,11 @@ review:
       by: claude-reviewer-subagent
       at: "2026-12-15T10:24:22Z"
       findings: 1
+      tree: 44317560898cd927bd213bb61380e7823d7a2e7617eb3af3f236bac0b258e5fd
+    - "n": 2
+      by: claude-reviewer-subagent
+      at: "2026-12-15T10:24:51Z"
+      findings: 0
       tree: 44317560898cd927bd213bb61380e7823d7a2e7617eb3af3f236bac0b258e5fd
 ---
 
