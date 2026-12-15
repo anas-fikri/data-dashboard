@@ -159,6 +159,9 @@ export function dashClauses(clauses: DashClause[], params: BuiltSql["params"]): 
   };
   return clauses.map((cl) => {
     const c = ident(cl.col);
+    if (cl.op === "cond") {
+      return condExpr(cl.col, cl.type, cl.cond, cl.value === undefined ? "NULL" : bind(cl.value));
+    }
     if (cl.op === "range") {
       const cmp = (op: string, b: string | number | undefined, mode: "ceil" | "floor") => {
         if (b === undefined) return [];
@@ -296,32 +299,44 @@ function aggSql(agg: PlanAggMeasure["agg"], col: string | undefined, where?: str
  * "bukan X" menyertakan sel kosong). Nilai hanya lewat parameter `$<param>` (diikat bindCalc).
  */
 export function condSql(w: PlanCond): string {
-  const c = ident(w.col);
-  if (w.op === "is_null") return `${c} IS NULL`;
-  if (w.op === "not_null") return `${c} IS NOT NULL`;
-  const p = `$${w.param!}`;
+  return condExpr(w.col, w.type, w.op, `$${w.param}`);
+}
+
+/**
+ * Satu syarat ukuran (T-ddvg) atas kolom `col` dengan nilai parameter `p` ($nama); dipakai FILTER (WHERE)
+ * ukuran dan klausa "Lihat baris data" (T-9ahg) agar baris yang dibuka = baris yang dihitung.
+ */
+export function condExpr(
+  col: string,
+  type: PlanCond["type"],
+  op: PlanCond["op"],
+  p: string,
+): string {
+  const c = ident(col);
+  if (op === "is_null") return `${c} IS NULL`;
+  if (op === "not_null") return `${c} IS NOT NULL`;
   const v =
-    w.type === "date"
+    type === "date"
       ? `CAST(${p} AS DATE)`
-      : w.type === "timestamp"
+      : type === "timestamp"
         ? `CAST(${p} AS TIMESTAMP)`
-        : w.type === "decimal" || w.type === "integer" || w.type === "duration"
+        : type === "decimal" || type === "integer" || type === "duration"
           ? `CAST(${p} AS DOUBLE)`
-          : w.type === "boolean"
+          : type === "boolean"
             ? `CAST(${p} AS BOOLEAN)`
             : `CAST(${p} AS VARCHAR)`;
-  const text = w.type === "text";
+  const text = type === "text";
   // Tanggal-waktu dibandingkan per menit (isian editor HH:MM): "= 10:00" cocok dengan 10:00:27 (review T-ddvg M1).
   const minute = (x: string) => `date_trunc('minute', ${x})`;
-  const k = text ? `lower(${c})` : w.type === "timestamp" ? minute(c) : c;
-  const val = text ? `lower(${v})` : w.type === "timestamp" ? minute(v) : v;
-  switch (w.op) {
+  const k = text ? `lower(${c})` : type === "timestamp" ? minute(c) : c;
+  const val = text ? `lower(${v})` : type === "timestamp" ? minute(v) : v;
+  switch (op) {
     case "contains":
       return `contains(lower(${c}), lower(${v}))`;
     case "neq":
       return `(${c} IS NULL OR ${k} <> ${val})`;
     default:
-      return `${k} ${OP_SQL[w.op]} ${val}`;
+      return `${k} ${OP_SQL[op]} ${val}`;
   }
 }
 

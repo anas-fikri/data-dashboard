@@ -39,6 +39,7 @@ export function DrillDialog({
   title,
   dimensionLabel,
   blankOf,
+  condOf,
   target,
   onClose,
   cross,
@@ -51,6 +52,11 @@ export function DrillDialog({
   dimensionLabel: string;
   /** Ukuran Jumlah kosong (T-bwza): server hanya membuka baris yang kolom ukurannya kosong. */
   blankOf?: string;
+  /**
+   * Ukuran bersyarat (T-9ahg): mixed = false → server hanya membuka baris yang memenuhi syarat ukuran;
+   * true → syarat tiap bagian rumus berbeda, baris tidak disaring syarat (catatan untuk pembaca).
+   */
+  condOf?: { label: string; mixed: boolean };
   target: DrillTarget | null;
   onClose: () => void;
   /** Filter silang kategori ini (widget dengan filter silang aktif); pressed = sedang menyaring. */
@@ -113,8 +119,14 @@ export function DrillDialog({
           </div>
           <Dialog.Description className="border-b px-3 py-1 text-xs text-muted-foreground md:px-4">
             Baris data {title ? `“${title}”` : "widget ini"} untuk kategori ini
-            {blankOf ? ` yang dihitung “${blankOf}” (kolomnya kosong)` : ""}, dengan filter
-            dashboard yang sedang berlaku.
+            {blankOf ? ` yang dihitung “${blankOf}” (kolomnya kosong)` : ""}
+            {condOf && !condOf.mixed ? ` yang memenuhi syarat ukuran “${condOf.label}”` : ""},
+            dengan filter dashboard yang sedang berlaku.
+            {condOf?.mixed ? (
+              <span data-testid="drill-cond-note">
+                {` Syarat ukuran “${condOf.label}” berbeda di tiap bagian rumus, jadi baris ini belum disaring syarat itu.`}
+              </span>
+            ) : null}
           </Dialog.Description>
           {target ? (
             <DrillRows

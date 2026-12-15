@@ -80,6 +80,7 @@ import { buildTableCount, buildTablePage } from "./table";
 import {
   absentNames,
   drillBlankClause,
+  drillCondClauses,
   drillClause,
   pivotPreviewBodySchema,
   widgetBodySchema,
@@ -1169,6 +1170,10 @@ export async function resolveWidget(
     // Ukuran Jumlah kosong (T-bwza): hanya baris yang kolomnya kosong.
     const blank = drillBlankClause(config, sheet.schema, now);
     if (blank) drilled.push(blank);
+    // Ukuran bersyarat (T-9ahg): hanya baris yang memenuhi syarat ukuran; syarat campuran → semua baris
+    // kategori (dialog memberi catatan, lihat calcDrillWhere).
+    const conds = drillCondClauses(config, sheet.schema);
+    if (Array.isArray(conds)) drilled.push(...conds);
     config = table;
   }
   const planned = widgetPlan(

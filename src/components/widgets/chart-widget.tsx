@@ -10,9 +10,11 @@ import {
   formatMeasure,
 } from "@/features/widgets/format";
 import { isAxisShowAs, valueFormat } from "@/features/widgets/show-as";
+import { calcDrillWhere } from "@/features/widgets/calc";
 import {
   aggOf,
   drillTableConfig,
+  isCalcValue,
   type ChartSpec,
   type ChartType,
   type WidgetConfig,
@@ -191,6 +193,8 @@ export function ChartWidget({
   const format = valueFormat(showAs, measure?.format ?? spec.format);
   const plainSum = !isAxisShowAs(showAs);
   const agg = aggOf(spec.measure);
+  // Ukuran bersyarat (T-9ahg): server menyaring baris klik-tembus dengan syaratnya (atau tidak, bila campuran).
+  const condDrill = isCalcValue(spec.measure) ? calcDrillWhere(spec.measure.expr) : null;
   // Warna status (batang v1.7.0; garis + pai v1.9.0); template widget atau dashboard.
   const st = specStatus(spec, dashColors, dashTone);
   const chartStatus = st?.tones[0]
@@ -768,6 +772,11 @@ export function ChartWidget({
             title={title}
             dimensionLabel={dim.label}
             blankOf={agg === "count_blank" ? measure?.label : undefined}
+            condOf={
+              condDrill && measure
+                ? { label: measure.label, mixed: condDrill === "mixed" }
+                : undefined
+            }
             target={drillAt}
             onClose={() => setDrillAt(null)}
             // Bilah tersembunyi (petunjuk di mode TV): tanpa sasaran, Radix memakai perilaku bawaannya.

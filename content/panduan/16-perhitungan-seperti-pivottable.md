@@ -95,6 +95,10 @@ Ukuran di rumus bisa dibatasi hanya untuk baris yang memenuhi syarat, mis. hanya
 
 Teks dibandingkan tanpa membedakan huruf besar/kecil (_delivered_ = _Delivered_), dan **bukan** ikut menghitung sel kosong. Syarat tanggal-waktu dibandingkan per menit.
 
+Salah syarat? Pilih bagian rumusnya lalu tekan **Ubah ukuran/syarat** (atau Enter): ukuran dan syaratnya dimuat lagi, ubah, lalu tekan **Simpan …** — urutan rumus tetap. **Batal ubah ukuran** membiarkannya seperti semula.
+
+Di grafik, **Lihat baris data** hanya membuka baris yang memenuhi syarat ukurannya, jadi jumlah barisnya cocok dengan angka _COUNTIF_. Bila tiap bagian rumus memakai syarat berbeda (mis. Jumlah baris [Status = “Delivered”] ÷ Jumlah baris), dialog memberi catatan dan menampilkan semua baris kategori itu.
+
 _Rata-rata per kiriman_ memakai **Jumlah unik** agar satu kiriman yang tercatat di dua baris tetap dihitung sekali.
 
 ### Cara angkanya dihitung

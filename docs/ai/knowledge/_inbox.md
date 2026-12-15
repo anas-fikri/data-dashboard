@@ -4,3 +4,4 @@
 
 - Advisori baru di dependensi dev bisa menggagalkan aitk check/audit tanpa perubahan kode: perbaiki dengan npm audit fix (non-force) / naikkan override patch, sisanya pengecualian beralasan di osv-scanner.toml. <!-- aitk:k date=2026-12-15 task=T-msdx -->
 - Agregat bersyarat = agg(...) FILTER (WHERE ...) di aggSql; nilai syarat diikat bindCalc lewat parameter $m<i>w<n>; setiap penjelajah daun rumus (measureCols, valueColumns, mapCalcColumns, aggKey) wajib ikut menelusuri where. <!-- aitk:k date=2026-12-15 task=T-ddvg tags=widgets -->
+- Isian angka penyusun rumus bergaya Indonesia (parseConstText: titik + 3 digit = ribuan); nilai tersimpan yang dimuat kembali ke isian wajib diformat id-ID tanpa pengelompokan, bukan String(n). <!-- aitk:k date=2026-12-15 task=T-9ahg tags=widgets -->
