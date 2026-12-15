@@ -1,17 +1,24 @@
 ---
 id: T-ddvg
 title: 'Ukuran bersyarat di field terhitung (COUNTIF/SUMIF): syarat per ukuran rumus'
-status: in_progress
+status: in_review
 profile: standard
 tags:
   - widgets
 created: "2026-12-15T05:30:59Z"
-updated: "2026-12-15T05:43:47Z"
+updated: "2026-12-15T05:46:35Z"
 created_by: claude-code
 workers:
   - claude-code
 branch: claude/cool-babbage-t5yojt
 base: 7a8656156ac0830c57c6dd8f13df5f8dc3614577
+review:
+  passes:
+    - "n": 1
+      by: claude-reviewer-subagent
+      at: "2026-12-15T05:46:35Z"
+      findings: 10
+      tree: 81350e7f63547d11c74afff8de6737aafaaf1bfca9d38e205bd5592d15d321a0
 evidence:
   check:
     cmd: npm run check

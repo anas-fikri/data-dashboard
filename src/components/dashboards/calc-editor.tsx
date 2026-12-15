@@ -513,6 +513,11 @@ export function CalcEditor({
               <CondRow
                 key={i}
                 index={i}
+                errorId={
+                  condError && condResults.findIndex((r) => !r.ok) === i
+                    ? `${id}-cond-error`
+                    : undefined
+                }
                 draft={d}
                 columns={columns}
                 onChange={(next) => {
@@ -522,7 +527,8 @@ export function CalcEditor({
                 onRemove={() => {
                   setCondError(null);
                   setConds((all) => all.filter((_, j) => j !== i));
-                  addCond.current?.focus();
+                  // Tombol tambah tidak ada saat syarat penuh (3): fokus ke tombol tambah ukuran.
+                  (addCond.current ?? measureButton.current)?.focus();
                 }}
               />
             ))}
@@ -546,6 +552,7 @@ export function CalcEditor({
               </Button>
             ) : null}
             <p
+              id={`${id}-cond-error`}
               aria-live="polite"
               className={condError ? "text-xs text-destructive" : "sr-only"}
               data-testid="calc-cond-error"
@@ -782,12 +789,15 @@ function useCalcPreview(scope: QueryScope, spec: object | null): Preview {
 /** Satu syarat ukuran (T-ddvg): kolom, operator, nilai — di-AND dengan syarat lain. */
 function CondRow({
   index,
+  errorId,
   draft,
   columns,
   onChange,
   onRemove,
 }: {
   index: number;
+  /** Isian baris ini salah: id pesan galat (aria-describedby + aria-invalid). */
+  errorId?: string;
   draft: CondDraft;
   columns: SourceColumn[];
   onChange: (d: CondDraft) => void;
@@ -857,6 +867,8 @@ function CondRow({
             inputMode={col?.type === "integer" || col?.type === "decimal" ? "decimal" : undefined}
             value={draft.text}
             maxLength={200}
+            invalid={!!errorId}
+            aria-describedby={errorId}
             placeholder={
               col?.type === "text"
                 ? "mis. Delivered"

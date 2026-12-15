@@ -143,6 +143,23 @@ describe("AC 1: COUNTIFS/SUMIFS dihitung atas baris yang memenuhi syarat", () =>
   });
 });
 
+describe("tanggal-waktu per menit (review M1)", () => {
+  it("syarat = 10:00 dibandingkan per menit", () => {
+    const schema = [...SCHEMA, col(7, "Waktu", "timestamp")];
+    const c = parseWidgetConfig("kpi", {
+      sheetId: SHEET,
+      measure: calc("W", rows([{ column: 7, op: "eq", value: "2026-01-05T10:00" }])),
+      format: fmt,
+    });
+    if (!c.ok) throw new Error(c.message);
+    const w = widgetPlan(c.config as Exclude<WidgetConfig, { type: "empty" }>, schema, { page: 0 });
+    if (!w.ok) throw new Error(w.message);
+    expect(buildSql(w.plan, source).sql).toContain(
+      `date_trunc('minute', "c7") = date_trunc('minute', CAST($m0w1 AS TIMESTAMP))`,
+    );
+  });
+});
+
 describe("AC 2: validasi server + nilai tidak pernah masuk teks SQL", () => {
   it("nilai syarat di parameter, bukan di SQL; kolom syarat ikut dibaca", () => {
     const evil = `x'); DROP TABLE t;--`;

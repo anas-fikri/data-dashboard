@@ -311,8 +311,10 @@ export function condSql(w: PlanCond): string {
             ? `CAST(${p} AS BOOLEAN)`
             : `CAST(${p} AS VARCHAR)`;
   const text = w.type === "text";
-  const k = text ? `lower(${c})` : c;
-  const val = text ? `lower(${v})` : v;
+  // Tanggal-waktu dibandingkan per menit (isian editor HH:MM): "= 10:00" cocok dengan 10:00:27 (review T-ddvg M1).
+  const minute = (x: string) => `date_trunc('minute', ${x})`;
+  const k = text ? `lower(${c})` : w.type === "timestamp" ? minute(c) : c;
+  const val = text ? `lower(${v})` : w.type === "timestamp" ? minute(v) : v;
   switch (w.op) {
     case "contains":
       return `contains(lower(${c}), lower(${v}))`;

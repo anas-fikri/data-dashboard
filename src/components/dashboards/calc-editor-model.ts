@@ -78,7 +78,8 @@ export function calcLeafProblem(leaf: CalcLeaf, columns: SourceColumn[]): string
     const c = columns.find((x) => x.pos === w.column);
     if (!c)
       return "Kolom syarat ukuran ini tidak tersedia lagi — hapus bagian ini lalu buat ulang.";
-    if (!condOpsFor(c.type).includes(w.op)) {
+    // Operator dan nilai harus cocok dengan jenis kolom sekarang (kolom bisa berganti tipe di versi baru).
+    if (!condOpsFor(c.type).includes(w.op) || !condFromDraft(condDraftOf(w), columns).ok) {
       return `Syarat “${condText(w, columns)}” tidak cocok dengan jenis kolom — hapus bagian ini lalu buat ulang.`;
     }
   }
@@ -233,14 +234,23 @@ export function condText(w: CalcCond, columns: SourceColumn[]): string {
         : "Tidak"
       : typeof w.value === "number"
         ? w.value.toLocaleString("id-ID", { maximumFractionDigits: 6 })
-        : c?.type === "date" && typeof w.value === "string"
-          ? new Date(`${w.value}T00:00:00Z`).toLocaleDateString("id-ID", {
+        : c?.type === "timestamp" && typeof w.value === "string"
+          ? new Date(`${w.value.slice(0, 16)}:00Z`).toLocaleString("id-ID", {
               day: "numeric",
               month: "short",
               year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
               timeZone: "UTC",
             })
-          : `“${w.value}”`;
+          : c?.type === "date" && typeof w.value === "string"
+            ? new Date(`${w.value}T00:00:00Z`).toLocaleDateString("id-ID", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+                timeZone: "UTC",
+              })
+            : `“${w.value}”`;
   return w.op === "contains" ? `${name} mengandung ${v}` : `${name} ${COND_SYMBOL[w.op]} ${v}`;
 }
 
@@ -305,7 +315,10 @@ export function calcPreviewSpec(
   columns: SourceColumn[],
 ): { sheetId: string; measures: unknown[]; limit: number } | null {
   const names = new Map(columns.map((c) => [c.pos, c.name]));
-  if (calcLeaves(value.expr).some((l) => l.column !== undefined && !names.has(l.column))) {
+  const unknown = (l: CalcLeaf) =>
+    (l.column !== undefined && !names.has(l.column)) ||
+    (l.where ?? []).some((w) => !names.has(w.column));
+  if (calcLeaves(value.expr).some(unknown)) {
     return null;
   }
   const expr = mapCalcColumns(value.expr, (pos) => names.get(pos)!);

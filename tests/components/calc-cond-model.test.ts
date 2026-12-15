@@ -105,5 +105,19 @@ describe("teks dan token", () => {
     expect(
       calcLeafProblem({ agg: "count", where: [{ column: 2, op: "gt", value: 1 }] }, COLS),
     ).toMatch(/tidak cocok/);
+    // Kolom berganti tipe teks → angka di versi baru: nilai "abc" tidak lagi cocok (review T-ddvg L6).
+    expect(
+      calcLeafProblem({ agg: "count", where: [{ column: 3, op: "eq", value: "abc" }] }, COLS),
+    ).toMatch(/tidak cocok/);
+    expect(
+      calcLeafProblem({ agg: "count", where: [{ column: 3, op: "eq", value: 2.5 }] }, COLS),
+    ).toBeUndefined();
+  });
+
+  it("teks syarat tanggal-waktu diformat, bukan teks mentah", () => {
+    const cols = [...COLS, c(6, "Waktu", "timestamp")];
+    expect(condText({ column: 6, op: "gte", value: "2026-01-05T10:30" }, cols)).not.toContain(
+      "T10",
+    );
   });
 });
