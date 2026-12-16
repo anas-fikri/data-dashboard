@@ -4,7 +4,7 @@ title: 'Rapikan pratinjau pivot tersimpan: batalkan query server saat dibatalkan
 status: in_review
 profile: standard
 created: "2026-10-22T03:05:09Z"
-updated: "2026-12-16T01:49:19Z"
+updated: "2026-12-16T02:05:46Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -21,9 +21,29 @@ evidence:
   check:
     cmd: npm run check
     exit_code: 0
-    duration_ms: 206680
+    duration_ms: 194592
     summary: |-
-      …able via `npm audit fix --force`
+      …":"storage per akun gagal dihitung"}
+
+       Test Files  261 passed | 3 skipped (264)
+            Tests  3451 passed | 29 skipped (3480)
+         Start at  02:03:40
+         Duration  124.88s (tests 83%, import 14%, transform 3%)
+
+          Isolate  264 workers spawned · ~87ms startup each (spawn + environment, per file)
+                   at least ~7.61s faster with isolate: false — reuses workers across files instead of one per file
+
+
+      > data-dashboard@1.25.5 audit
+      > npm audit --audit-level=high --omit=dev && npm audit --audit-level=critical
+
+      found 0 vulnerabilities
+      # npm audit report
+
+      glob  <=14.0.5
+      Severity: moderate
+      Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces - https://github.com/advisories/GHSA-c6wh-w8c3-cv3g
+      fix available via `npm audit fix --force`
       Will install exceljs@1.7.0, which is a breaking change
       node_modules/glob
         archiver-utils  >=0.2.0
@@ -45,21 +65,6 @@ evidence:
         Depends on vulnerable versions of glob
         node_modules/rimraf
 
-      semver  6.0.0 - 6.3.1 || 7.0.0 - 7.8.5
-      Severity: moderate
-      node-semver has Regular Expression Denial of Service (ReDoS) in range parsing - https://github.com/advisories/GHSA-rfgr-cjwv-66j6
-      node-semver has Regular Expression Denial of Service (ReDoS) in range parsing - https://github.com/advisories/GHSA-rfgr-cjwv-66j6
-      fix available via `npm audit fix --force`
-      Will install bullmq@6.7.14, which is a breaking change
-      node_modules/@babel/core/node_modules/semver
-      node_modules/@babel/helper-compilation-targets/node_modules/semver
-      node_modules/eslint-plugin-react/node_modules/semver
-      node_modules/node-exports-info/node_modules/semver
-      node_modules/semver
-        bullmq  5.66.1 - 6.7.0
-        Depends on vulnerable versions of semver
-        node_modules/bullmq
-
       unzipper  <=0.12.4
       Severity: high
       unzipper: Zip Slip Arbitrary File Write via Sibling-Prefix Path Validation Bypass - https://github.com/advisories/GHSA-2756-j7rr-9464
@@ -67,40 +72,58 @@ evidence:
       Will install exceljs@1.7.0, which is a breaking change
       node_modules/unzipper
 
-      9 vulnerabilities (7 moderate, 2 high)
+      7 vulnerabilities (5 moderate, 2 high)
 
       To address issues that do not require attention, run:
         npm audit fix
 
       To address all issues (including breaking changes), run:
         npm audit fix --force
-    at: "2026-12-16T01:44:04Z"
-    tree: 0fd5e5a9979a40f01bd7d08c3fb0293454709aa79d00c1952bacca8cfabb2145
+    at: "2026-12-16T02:05:46Z"
+    tree: 83bd67e0003af5101a2aa51f37c06311e51ece3070cdf4e7ad01944204d90b4d
   audit:
-    at: "2026-12-16T01:44:40Z"
-    passed: false
-    tree: 0fd5e5a9979a40f01bd7d08c3fb0293454709aa79d00c1952bacca8cfabb2145
+    at: "2026-12-16T01:58:06Z"
+    passed: true
+    tree: a3f0b8c3b472592da9fec2305ca189f3cdd42681631ff78a6c12247dae15971c
     results:
       - name: osv-scanner (dependencies, offline db)
-        exit_code: 1
+        exit_code: 0
         summary: |-
-          …e been filtered out because: glob 7.2.3 hanya lewat exceljs (devDependency, dipakai e2e untuk menulis fixture xlsx). Celah: pola ignore absolut saat root/cwd berisi kurung kurawal — tidak dipakai. Perbaikan butuh glob 14 (mayor) yang memutus archiver/exceljs.
+          Scanning dir .
+          Starting filesystem walk for root: /
+          Scanned /home/user/data-dashboard/package-lock.json file and found 837 packages
+          End status: 513 dirs visited, 2934 inodes visited, 1 Extract calls, 53.927362ms elapsed, 53.927613ms wall time
+          Loaded filter from: /home/user/data-dashboard/osv-scanner.toml
+          Loaded npm local db from /root/.cache/osv-scanner/npm/all.zip
+          GHSA-c6wh-w8c3-cv3g and 1 alias have been filtered out because: glob 7.2.3 hanya lewat exceljs (devDependency, dipakai e2e untuk menulis fixture xlsx). Celah: pola ignore absolut saat root/cwd berisi kurung kurawal — tidak dipakai. Perbaikan butuh glob 14 (mayor) yang memutus archiver/exceljs.
           GHSA-2756-j7rr-9464 and 1 alias have been filtered out because: unzipper 0.10.14 hanya lewat exceljs (devDependency, e2e). Zip Slip saat mengekstrak arsip tak tepercaya — e2e hanya membaca/menulis xlsx buatan sendiri, tidak pernah mengekstrak ke disk. Perbaikan butuh unzipper 0.12 (API berbeda dari yang dipakai exceljs 4.4).
           Filtered 2 vulnerabilities from output
-          Total 2 packages affected by 2 known vulnerabilities (0 Critical, 0 High, 2 Medium, 0 Low, 0 Unknown) from 1 ecosystem.
-          2 vulnerabilities can be fixed.
-
-
-          +-------------------------------------+------+-----------+--------------+---------+---------------+-------------------+
-          | OSV URL                             | CVSS | ECOSYSTEM | PACKAGE      | VERSION | FIXED VERSION | SOURCE            |
-          +-------------------------------------+------+-----------+--------------+---------+---------------+-------------------+
-          | https://osv.dev/GHSA-rfgr-cjwv-66j6 | 6.2  | npm       | semver (dev) | 6.3.1   | 6.3.2         | package-lock.json |
-          | https://osv.dev/GHSA-rfgr-cjwv-66j6 | 6.2  | npm       | semver       | 7.8.5   | 7.8.6         | package-lock.json |
-          +-------------------------------------+------+-----------+--------------+---------+---------------+-------------------+
+          No issues found
       - name: npm audit (prod high, dev critical)
         exit_code: 0
         summary: |-
-          …on vulnerable versions of unzipper
+          …vel=critical
+
+          found 0 vulnerabilities
+          # npm audit report
+
+          glob  <=14.0.5
+          Severity: moderate
+          Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces - https://github.com/advisories/GHSA-c6wh-w8c3-cv3g
+          fix available via `npm audit fix --force`
+          Will install exceljs@1.7.0, which is a breaking change
+          node_modules/glob
+            archiver-utils  >=0.2.0
+            Depends on vulnerable versions of glob
+            node_modules/archiver-utils
+            node_modules/zip-stream/node_modules/archiver-utils
+              archiver  0.20.0 - 7.0.1
+              Depends on vulnerable versions of archiver-utils
+              Depends on vulnerable versions of zip-stream
+              node_modules/archiver
+                exceljs  >=0.3.1
+                Depends on vulnerable versions of archiver
+                Depends on vulnerable versions of unzipper
                 node_modules/exceljs
               zip-stream  0.8.0 - 6.0.1
               Depends on vulnerable versions of archiver-utils
@@ -109,21 +132,6 @@ evidence:
             Depends on vulnerable versions of glob
             node_modules/rimraf
 
-          semver  6.0.0 - 6.3.1 || 7.0.0 - 7.8.5
-          Severity: moderate
-          node-semver has Regular Expression Denial of Service (ReDoS) in range parsing - https://github.com/advisories/GHSA-rfgr-cjwv-66j6
-          node-semver has Regular Expression Denial of Service (ReDoS) in range parsing - https://github.com/advisories/GHSA-rfgr-cjwv-66j6
-          fix available via `npm audit fix --force`
-          Will install bullmq@6.7.14, which is a breaking change
-          node_modules/@babel/core/node_modules/semver
-          node_modules/@babel/helper-compilation-targets/node_modules/semver
-          node_modules/eslint-plugin-react/node_modules/semver
-          node_modules/node-exports-info/node_modules/semver
-          node_modules/semver
-            bullmq  5.66.1 - 6.7.0
-            Depends on vulnerable versions of semver
-            node_modules/bullmq
-
           unzipper  <=0.12.4
           Severity: high
           unzipper: Zip Slip Arbitrary File Write via Sibling-Prefix Path Validation Bypass - https://github.com/advisories/GHSA-2756-j7rr-9464
@@ -131,7 +139,7 @@ evidence:
           Will install exceljs@1.7.0, which is a breaking change
           node_modules/unzipper
 
-          9 vulnerabilities (7 moderate, 2 high)
+          7 vulnerabilities (5 moderate, 2 high)
 
           To address issues that do not require attention, run:
             npm audit fix

@@ -141,6 +141,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **pivot tersimpan:** petunjuk di bawah pratinjau menyebut bahwa widget terikat bisa tampil berbeda (urutan, total/subtotal, format, filter dashboard) (T-md84)
 
+### Security
+
+- **deps:** semver 6.3.2 / 7.8.6 (GHSA-rfgr-cjwv-66j6, Medium); 7.x lewat override karena bullmq 5 mengunci 7.8.5 (T-md84)
+
 ### Notes
 
 - **v1.25.5 (T-md84):** tanpa migrasi, tanpa perubahan panduan (runbook-deploy §55).
