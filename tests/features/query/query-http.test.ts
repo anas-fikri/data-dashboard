@@ -236,6 +236,30 @@ describe("/api/query { datasetId, pivot } pratinjau pivot tersimpan (T-c6z4)", (
     expect(current.repo.ownedDataset).toHaveBeenCalledTimes(1);
   });
 
+  it("T-md84 AC1: klien membatalkan → signal request sampai ke DuckDB (interrupt); mode lain tanpa signal", async () => {
+    const ctl = new AbortController();
+    let seen: AbortSignal | undefined;
+    current.exec.mockImplementationOnce(async (...args: unknown[]) => {
+      seen = args[3] as AbortSignal | undefined;
+      ctl.abort();
+      return { columns: [], rows: [] };
+    });
+    const r = new NextRequest("http://localhost:3100/api/query", {
+      method: "POST",
+      headers: { origin: "http://localhost:3100", "content-type": "application/json" },
+      body: JSON.stringify({ datasetId: DS, pivot: PIVOT }),
+      signal: ctl.signal,
+    });
+    await runtimeQuery(r, OWNER);
+    expect(seen).toBeInstanceOf(AbortSignal);
+    expect(seen!.aborted).toBe(true);
+    // Query bebas pemilik (mode lain) tidak membawa signal: perilaku lama tetap.
+    current.exec.mockClear();
+    current.exec.mockResolvedValueOnce({ columns: [], rows: [] });
+    await call(OWNER, { datasetId: DS, spec: SPEC });
+    for (const c of current.exec.mock.calls) expect((c as unknown[])[3]).toBeUndefined();
+  });
+
   it("kolom tersembunyi → 409 COLUMN_UNAVAILABLE (aturan widgetPlan yang sama dengan simpan)", async () => {
     const r = await call(OWNER, {
       datasetId: DS,

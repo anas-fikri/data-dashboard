@@ -130,6 +130,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sah di versi lama. Sheet tambahan tidak digabung bila ada sheet yang butuh pemetaan kolom (diabaikan seperti v1.18);
   nilai kolom yang tidak lolos vonis di sheet gabungan → unggahan gagal dengan alasannya.
 
+## [1.25.5] - 2026-12-16
+
+### Fixed
+
+- **pivot tersimpan:** pratinjau tabel di editor membatalkan query di server saat definisi diubah sebelum hasil keluar, jadi server tidak lagi menghitung pratinjau yang sudah tidak dipakai (T-md84)
+- **pivot tersimpan:** **Coba lagi** setelah galat pratinjau tidak lagi menampilkan tabel definisi sebelumnya selama memuat (T-md84)
+
+### Changed
+
+- **pivot tersimpan:** petunjuk di bawah pratinjau menyebut bahwa widget terikat bisa tampil berbeda (urutan, total/subtotal, format, filter dashboard) (T-md84)
+
+### Security
+
+- **deps:** semver 6.3.2 / 7.8.6 (GHSA-rfgr-cjwv-66j6, Medium); 7.x lewat override karena bullmq 5 mengunci 7.8.5 (T-md84)
+
+### Notes
+
+- **v1.25.5 (T-md84):** tanpa migrasi, tanpa perubahan panduan (runbook-deploy §55).
+
 ## [1.25.4] - 2026-12-15
 
 ### Fixed

@@ -84,7 +84,10 @@ export async function runtimeQuery(req: NextRequest, userId: string): Promise<Ne
     // { widgetId, … } = widget dashboard (spec dari DB, T-011); { dashboardId, spec } = editor
     // (T-016); { datasetId, pivot } = pratinjau pivot tersimpan (T-c6z4); { datasetId, spec } = query
     // bebas pemilik.
-    const deps = await queryDeps();
+    // Pratinjau pivot tersimpan (T-md84): klien membatalkan saat definisi berubah → query DuckDB
+    // diinterupsi lewat signal request, bukan dibiarkan selesai sia-sia. Mode lain tetap tanpa signal.
+    const base = await queryDeps();
+    const deps = mode === "pivot" ? { ...base, signal: req.signal } : base;
     const result =
       mode === "widget"
         ? await runWidgetQuery(userId, body, deps)
