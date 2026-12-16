@@ -248,6 +248,36 @@ test.describe("UI pivot tersimpan (T-074)", () => {
     await expect(table.getByRole("columnheader", { name: "Total Biaya" })).toBeVisible();
     await expect(table.getByRole("row", { name: /^Total\b/ })).toContainText("2.200");
     await expect(table.getByRole("row", { name: /Wilayah B/ })).toContainText("1.500");
+    // T-md84 AC2: petunjuk menyebut tampilan widget terikat bisa berbeda.
+    await expect(preview).toContainText("Widget yang memakai pivot ini bisa tampil berbeda");
+
+    // T-md84 AC3: definisi baru gagal sementara → Coba lagi memuat tanpa menampilkan tabel definisi
+    // lama (Total Biaya 2.200) yang bisa disangka hasil definisi sekarang.
+    let mode: "fail" | "hold" = "fail";
+    let release: (() => void) | undefined;
+    await page.route("**/api/query", async (route) => {
+      if (!(route.request().postData() ?? "").includes('"pivot"')) return route.continue();
+      if (mode === "fail") {
+        return route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: JSON.stringify({ ok: false, code: "QUERY_BUSY", message: "Server sedang sibuk." }),
+        });
+      }
+      await new Promise<void>((r) => (release = r));
+      return route.continue();
+    });
+    await pick(page, editor, "dari kolom", "Pendapatan · Bilangan bulat");
+    await expect(preview).toHaveAttribute("data-state", "error");
+    mode = "hold";
+    await preview.getByRole("button", { name: "Coba lagi" }).click();
+    await expect(preview).toHaveAttribute("data-state", "loading");
+    await expect.poll(() => release !== undefined).toBe(true);
+    await expect(preview.getByRole("table")).toHaveCount(0);
+    release!();
+    await expect(preview).toHaveAttribute("data-state", "ok");
+    await expect(table.getByRole("columnheader", { name: "Total Pendapatan" })).toBeVisible();
+    await page.unroute("**/api/query");
 
     // Mode pemilik dijalankan server: pemilik 200, dataset lain/kunci asing ditolak.
     const headers = { origin: new URL(page.url()).origin, "content-type": "application/json" };

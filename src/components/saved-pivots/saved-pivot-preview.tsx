@@ -87,7 +87,11 @@ function usePivotPreview(datasetId: string, spec: PivotSpec | null) {
     state = res.answer.ok
       ? { status: "ok", shown: res.last! }
       : { status: "error", code: res.answer.code, message: res.answer.message };
-  } else state = { status: "loading", shown: res?.last };
+  } else {
+    // Memuat ulang setelah galat (Coba lagi / definisi diubah): jangan tampilkan tabel definisi lama
+    // yang bisa disangka hasil definisi sekarang (T-md84) — kerangka muat sampai jawaban baru datang.
+    state = { status: "loading", shown: res?.answer.ok ? res.last : undefined };
+  }
   return { state, retry: () => setAttempt((a) => a + 1) };
 }
 
@@ -198,8 +202,10 @@ export function SavedPivotPreview({
         {body}
       </div>
       <p className="text-xs text-muted-foreground">
-        Tampil sama dengan widget pivot di dashboard: paling banyak {PIVOT_ROWS_SHOWN} baris ×{" "}
-        {PIVOT_COLUMNS_SHOWN} kolom, dihitung dari data aktif dataset ini.
+        Paling banyak {PIVOT_ROWS_SHOWN} baris × {PIVOT_COLUMNS_SHOWN} kolom, dihitung dari data
+        aktif dataset ini. Widget yang memakai pivot ini bisa tampil berbeda: urutan,
+        total/subtotal, dan format angka mengikuti pengaturan widget masing-masing, dan filter
+        dashboard ikut berlaku.
       </p>
     </section>
   );

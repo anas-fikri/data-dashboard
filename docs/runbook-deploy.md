@@ -1614,3 +1614,15 @@ bash deploy/server-release.sh 1.25.4
 
 Pemetaan yang disimpan sebelum rilis ini tetap diterapkan (job berjalan normal; hanya tampilan halaman yang salah). Cek
 Riwayat versi dataset bila pengguna sempat melihat "Tidak ada file yang perlu dipetakan". Rollback ke v1.25.3 aman.
+
+## 55. Rilis v1.25.5 (tanpa migrasi)
+
+T-md84: pratinjau pivot tersimpan membatalkan query server saat definisi berubah, Coba lagi tanpa tabel lama, petunjuk
+beda tampilan widget terikat. Tanpa migrasi, tanpa seed panduan.
+
+```bash
+cd /data/docker-data/data-dashboard
+bash deploy/server-release.sh 1.25.5
+```
+
+Belum deploy v1.25.4? Langsung v1.25.5 (mencakup v1.25.4). Rollback ke v1.25.4 aman.
